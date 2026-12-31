@@ -11,6 +11,8 @@ test.describe("Dispute Seller Release E2E Flow", () => {
       where: { id: "DSP-2026-88421" },
       data: { status: "UNDER_REVIEW", verdict: null, decidedByAdminId: null, decidedAt: null },
     });
+    await prisma.order.update({where:{id:"ord-disputed-3"},data:{status:"DISPUTED"}});
+    await prisma.wallet.update({where:{userId:"usr-seller-dimas"},data:{heldBalance:17_300_000}});
     await prisma.escrowAccount.updateMany({
       where: { order: { dispute: { id: "DSP-2026-88421" } } },
       data: { status: "FROZEN_DISPUTE", isReleased: false, isRefunded: false, idempotencyKey: null },
@@ -38,7 +40,8 @@ test.describe("Dispute Seller Release E2E Flow", () => {
       },
     ]);
 
-    await page.goto("/admin/disputes");
+    await page.goto("/admin/disputes?ticket=DSP-2026-88421");
+    await page.getByLabel(/Alasan putusan/).fill("Tinjauan kasus uji dispute-seller-release");
     await expect(page.getByText(/Antrean Mediasi Aktif/i).first()).toBeVisible({ timeout: 10_000 });
 
     // 1. Select RELEASE_SELLER radio option

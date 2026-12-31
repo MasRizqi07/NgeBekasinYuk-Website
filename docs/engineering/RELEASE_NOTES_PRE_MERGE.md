@@ -1,5 +1,7 @@
 # Release Notes (Pre-Merge): feat/wallet-pin to main
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 This document summarizes the architectural, security, and financial changes introduced on branch `feat/wallet-pin` before merging into `main`.
 
 ---

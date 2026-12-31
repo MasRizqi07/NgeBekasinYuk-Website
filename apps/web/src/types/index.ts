@@ -70,6 +70,7 @@ export type OrderStatus =
   | 'CANCELLED';
 
 export interface Order {
+  sellerId?: string;
   id: string; // e.g. STX-2026-88421
   listing: ProductListing;
   buyerId: string;

@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+
+test("filter dapat dibatalkan, disalin, dimuat ulang dan direset", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/search?q=MacBook");
+  const main = page.getByRole("main");
+  const open = main.getByRole("button", { name: "Filter", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Filter iklan" });
+  await open.click();
+  await sheet.getByLabel("Kota penjual").fill("Bandung");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(sheet.getByLabel("Kota penjual")).toHaveValue("");
+  await sheet.getByLabel("Harga minimum").fill("900");
+  await sheet.getByLabel("Harga maksimum").fill("100");
+  const submit = sheet.getByRole("button", { name: "Terapkan filter" });
+  await submit.click();
+  await expect(sheet.getByRole("alert")).toContainText("melebihi");
+  await sheet.getByLabel("Harga minimum").fill("0");
+  await submit.click();
+  await expect(page).toHaveURL(/maxPrice=100/);
+  await expect(main.getByText("Belum ada iklan yang cocok")).toBeVisible();
+  await page.reload();
+  await expect(main.getByText("Hingga Rp100")).toBeVisible();
+  await main.getByLabel("Urutan").selectOption("price_asc");
+  await expect(page).toHaveURL(/sort=price_asc/);
+  await main.getByRole("button", { name: "Reset filter", exact: true }).click();
+  await expect(page).toHaveURL(/\/search\?q=MacBook$/);
+  await page.goBack();
+  await expect(main.getByLabel("Urutan")).toHaveValue("price_asc");
+  await expect(main.getByText("Hingga Rp100")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

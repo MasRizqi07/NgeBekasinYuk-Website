@@ -22,22 +22,21 @@ import {
   MapPin,
   HelpCircle,
   Star,
-  Upload,
 } from "lucide-react";
-import { useDisputeStore } from "@/stores/useDisputeStore";
 import { formatRupiah, copyTextToClipboard } from "@/lib/utils";
 import type { Order } from "@/types";
 import { useToast } from "@/components/ui/Toast";
 import OrderTimeline from "@/components/features/OrderTimeline";
 import ReviewModal from "@/components/features/ReviewModal";
+import { useUserStore } from "@/stores/useUserStore";
 import Modal from "@/components/ui/Modal";
 import confetti from "canvas-confetti";
 
 export default function OrderDetailPage() {
+  const viewer = useUserStore(s => s.user.id);
   const params = useParams();
   const router = useRouter();
   const orderId = params.id as string;
-  const { createDispute } = useDisputeStore();
   const { showToast } = useToast();
 
   const [copiedResi, setCopiedResi] = useState(false);
@@ -48,7 +47,7 @@ export default function OrderDetailPage() {
   // Dispute form states
   const [disputeReason, setDisputeReason] = useState("ITEM_DEFECT");
   const [disputeNotes, setDisputeNotes] = useState("");
-  const [disputeFile, setDisputeFile] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,14 +82,11 @@ export default function OrderDetailPage() {
     fetchOrder();
   }, [orderId]);
 
-  // Countdown timer dynamically calculated from order.inspectionExpiresAt
-
-  // The initial countdown value is set when fetching the order
-
   useEffect(() => {
     if (!order?.inspectionExpiresAt) return;
+    const expiry = Date.parse(order.inspectionExpiresAt);
     const timer = setInterval(() => {
-      setInspectionSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+      setInspectionSeconds(Math.max(0, Math.floor((expiry - Date.now()) / 1000)));
     }, 1000);
     return () => clearInterval(timer);
   }, [order?.inspectionExpiresAt]);
@@ -210,23 +206,33 @@ export default function OrderDetailPage() {
     }
   };
 
-  const handleSubmitDispute = (e: React.FormEvent) => {
+  const handleSubmitDispute = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!disputeNotes.trim()) {
       showToast("Harap jelaskan kendala atau minus unit", "error");
       return;
     }
 
-    const dispute = createDispute({
-      orderId: order.id,
-      reason: disputeReason,
-      notes: disputeNotes,
-      evidencePhotos: disputeFile ? [disputeFile] : [],
-    });
-
-    setShowDisputeModal(false);
-    showToast("Tiket sengketa berhasil dibuka. Dana dibekukan aman.", "warning");
-    router.push(`/disputes/${dispute.id}`);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/disputes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id, reason: disputeReason, description: disputeNotes }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.id) {
+        showToast(result.message || "Gagal membuka sengketa.", "error");
+        return;
+      }
+      setShowDisputeModal(false);
+      router.replace(`/disputes/${result.id}`);
+    } catch {
+      showToast("Koneksi terputus. Periksa status pesanan sebelum mengirim ulang.", "error");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleOpenOrderChat = async () => {
@@ -266,7 +272,7 @@ export default function OrderDetailPage() {
   };
 
   return (
-    <div className="min-h-screen bg-surface pb-36 pt-4">
+    <div className="min-h-screen bg-surface pb-52 pt-4">
       <div className="max-w-xl mx-auto px-4 space-y-4">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between py-2">
@@ -449,7 +455,7 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-        {order.status === "DISPUTED" && (
+        {order.status === "DISPUTED" && order.disputeId && (
           <div className="rounded-2xl p-4 bg-red-500/10 border border-red-500/20 space-y-2">
             <div className="flex items-center gap-2 text-red-700 font-bold text-xs uppercase tracking-wider">
               <AlertTriangle className="w-4 h-4" />
@@ -462,7 +468,7 @@ export default function OrderDetailPage() {
               Tim mediator independen NgeBekasinYuk sedang memeriksa bukti unboxing dan keterangan dari kedua pihak.
             </p>
             <Link
-              href={`/disputes/${order.disputeId || "DSP-2026-88421"}`}
+              href={`/disputes/${order.disputeId}`}
               className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline pt-1"
             >
               <span>Buka Ruang Mediasi &amp; Diskusi</span>
@@ -477,7 +483,7 @@ export default function OrderDetailPage() {
             <span className="font-bold uppercase tracking-wider text-on-surface-variant">
               Panduan Alur Rekber
             </span>
-            <span className="font-semibold text-primary">100% Bebas Penipuan</span>
+            <span className="font-semibold text-primary">Pembayaran via rekber</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5 text-center pt-1">
             <div className="flex flex-col items-center gap-1">
@@ -590,7 +596,7 @@ export default function OrderDetailPage() {
           <div className="flex gap-3 items-center">
             <div className="w-20 h-20 rounded-xl bg-surface-container overflow-hidden shrink-0 relative border border-outline-variant/20">
               <Image
-                src={order.listing.images[0] || "/assets/products/ipad-mini-unboxing.png"}
+                src={order.listing.images[0] || "/assets/products/no-photo.svg"}
                 alt={order.listing.title}
                 fill
                 unoptimized={(order.listing.images[0] || "").startsWith("/api/")}
@@ -625,6 +631,8 @@ export default function OrderDetailPage() {
         {/* Timeline Component */}
         <OrderTimeline
           order={order}
+          viewer={viewer}
+          secondsRemaining={inspectionSeconds}
           onOpenDispute={() => setShowDisputeModal(true)}
         />
 
@@ -678,7 +686,7 @@ export default function OrderDetailPage() {
           <div className="rounded-2xl p-3.5 bg-surface-container-high border border-outline-variant/40 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-on-surface flex items-center gap-1">
-                <span>⚡ Panel Simulasi Siklus Escrow (Dev Tools)</span>
+                <span>Simulasi pengiriman dan penerimaan</span>
               </span>
               <span className="text-[10px] text-primary bg-primary/10 px-2 py-0.5 rounded font-bold">
                 Prototype Mode
@@ -731,7 +739,7 @@ export default function OrderDetailPage() {
       </div>
 
       {/* Sticky Bottom Contextual Action Panel */}
-      <div className="fixed bottom-0 inset-x-0 bg-surface-container-lowest/95 backdrop-blur-xl p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] border-t border-outline-variant/30 z-40">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:bottom-0 inset-x-0 bg-surface-container-lowest p-4 border-t border-outline-variant z-40">
         <div className="max-w-xl mx-auto space-y-2">
           <div className="flex items-center justify-between px-1 text-xs text-on-surface-variant">
             <div className="flex items-center gap-1">
@@ -743,7 +751,7 @@ export default function OrderDetailPage() {
             </Link>
           </div>
 
-          {order.status === "PENDING_PAYMENT" && (
+          {order.status === "PENDING_PAYMENT" && viewer === order.buyerId && (
             <Link
               href={`/payment/${order.id}/pending`}
               className="w-full h-11 bg-primary text-on-primary rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs hover:bg-primary/90 transition-all"
@@ -752,7 +760,7 @@ export default function OrderDetailPage() {
             </Link>
           )}
 
-          {order.status === "INSPECTING" && (
+          {order.status === "INSPECTING" && viewer === order.buyerId && (
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 onClick={() => setShowDisputeModal(true)}
@@ -773,7 +781,7 @@ export default function OrderDetailPage() {
 
           {order.status === "COMPLETED" && (
             <div className="flex gap-2">
-              {!order.reviewGiven ? (
+              {viewer === order.buyerId && !order.reviewGiven ? (
                 <button
                   onClick={() => setShowReviewModal(true)}
                   className="flex-1 h-11 bg-primary text-on-primary rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs hover:bg-primary/90"
@@ -784,6 +792,7 @@ export default function OrderDetailPage() {
               ) : (
                 <Link
                   href="/search"
+                  prefetch={false}
                   className="flex-1 h-11 bg-primary text-on-primary rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs hover:bg-primary/90"
                 >
                   Belanja Gadget Lainnya
@@ -792,9 +801,9 @@ export default function OrderDetailPage() {
             </div>
           )}
 
-          {order.status === "DISPUTED" && (
+          {order.status === "DISPUTED" && order.disputeId && (
             <Link
-              href={`/disputes/${order.disputeId || "DSP-2026-88421"}`}
+              href={`/disputes/${order.disputeId}`}
               className="w-full h-11 bg-red-600 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs hover:bg-red-700 transition-all"
             >
               <AlertTriangle className="w-4 h-4" />
@@ -802,7 +811,7 @@ export default function OrderDetailPage() {
             </Link>
           )}
 
-          {order.status === "FUNDED" && (
+          {order.status === "FUNDED" && order.isSimulationAllowed && viewer === order.sellerId && (
             <button
               onClick={async () => {
                 try {
@@ -835,12 +844,17 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {/* Review Modal */}
-      <ReviewModal
-        isOpen={showReviewModal}
-        order={order}
-        onClose={() => setShowReviewModal(false)}
-      />
+      {showReviewModal && viewer === order.buyerId && (
+        <ReviewModal
+          isOpen
+          order={order}
+          onSubmitted={() => {
+            setOrder(previous => previous?.id === order.id ? { ...previous, reviewGiven: true } : previous);
+            showToast("Ulasan terkirim ke penjual.", "success");
+          }}
+          onClose={() => setShowReviewModal(false)}
+        />
+      )}
 
       {/* Dispute Modal */}
       <Modal
@@ -858,8 +872,9 @@ export default function OrderDetailPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-bold text-on-surface">Kategori Kendala</label>
+            <label htmlFor="reason" className="font-bold text-on-surface">Kategori Kendala</label>
             <select
+              id="reason"
               value={disputeReason}
               onChange={(e) => setDisputeReason(e.target.value)}
               className="w-full h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary"
@@ -873,8 +888,10 @@ export default function OrderDetailPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="font-bold text-on-surface">Keterangan Detail Kerusakan</label>
+            <label htmlFor="description" className="font-bold text-on-surface">Keterangan Detail Kerusakan</label>
             <textarea
+              id="description"
+              maxLength={2000}
               rows={4}
               value={disputeNotes}
               onChange={(e) => setDisputeNotes(e.target.value)}
@@ -883,23 +900,7 @@ export default function OrderDetailPage() {
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="font-bold text-on-surface">Upload Video Bukti Unboxing (Mock)</label>
-            <div
-              onClick={() => {
-                setDisputeFile("video_unboxing_defect_gadget.mp4");
-                showToast("File video unboxing terpilih", "info");
-              }}
-              className="border-2 border-dashed border-outline-variant/40 rounded-xl p-4 text-center cursor-pointer hover:border-primary transition-colors bg-surface-container-low/50"
-            >
-              <Upload className="w-6 h-6 text-on-surface-variant mx-auto mb-1" />
-              {disputeFile ? (
-                <span className="font-bold text-primary">{disputeFile}</span>
-              ) : (
-                <span className="text-on-surface-variant">Klik untuk upload rekaman video unboxing 360°</span>
-              )}
-            </div>
-          </div>
+          <p>Simpan rekaman pembukaan paket. Ruang mediasi saat ini menerima keterangan tertulis.</p>
 
           <div className="flex gap-2 pt-2">
             <button
@@ -911,9 +912,10 @@ export default function OrderDetailPage() {
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className="flex-1 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 shadow-xs"
             >
-              Kirim Komplain
+              {submitting ? "Mengirim…" : "Kirim Komplain"}
             </button>
           </div>
         </form>

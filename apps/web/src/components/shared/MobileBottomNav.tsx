@@ -1,100 +1,51 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import { Home, PackageCheck, Plus, MessageSquare, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores/useChatStore";
 
+const items = [
+  { label: "Beranda", href: "/", icon: Home, sections: ["/"] },
+  { label: "Transaksi", href: "/orders", icon: PackageCheck, sections: ["/orders", "/payment", "/disputes"] },
+  { label: "Jual", href: "/sell", icon: Plus, sections: ["/sell"] },
+  { label: "Chat", href: "/chat", icon: MessageSquare, sections: ["/chat"] },
+  { label: "Akun", href: "/profile", icon: User, sections: ["/profile", "/wallet", "/my-listings"] },
+];
+
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const unreadChats = useChatStore((s) => s.getUnreadMessagesCount());
-
-  // Hide on admin routes
-  if (pathname.startsWith("/admin")) return null;
-
-  const navItems = [
-    {
-      label: "Beranda",
-      href: "/",
-      icon: Home,
-      isActive: pathname === "/",
-    },
-    {
-      label: "Transaksi",
-      href: "/orders",
-      icon: PackageCheck,
-      isActive: pathname.startsWith("/orders") || pathname.startsWith("/payment"),
-    },
-    {
-      label: "Jual",
-      href: "/sell",
-      isFab: true,
-      icon: Plus,
-      isActive: pathname === "/sell",
-    },
-    {
-      label: "Chat",
-      href: "/chat",
-      icon: MessageSquare,
-      badge: unreadChats > 0 ? unreadChats : undefined,
-      isActive: pathname.startsWith("/chat"),
-    },
-    {
-      label: "Akun",
-      href: "/wallet",
-      icon: User,
-      isActive: pathname === "/wallet" || pathname.startsWith("/profile"),
-    },
-  ];
+  const unread = useChatStore((s) => s.getUnreadMessagesCount());
 
   return (
-    <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-surface-border pb-safe">
-      <div className="h-16 px-4 flex items-center justify-around relative">
-        {navItems.map((item) => {
-          if (item.isFab) {
-            return (
-              <div key={item.href} className="relative -top-4 flex flex-col items-center">
-                <Link
-                  href={item.href}
-                  className="w-13 h-13 rounded-full bg-brand-accent hover:bg-brand-accent-hover text-white shadow-[0_8px_24px_rgba(255,122,0,0.42)] flex items-center justify-center active:scale-90 transition-transform"
-                  aria-label="Pasang Iklan Gadget"
-                >
-                  <Plus className="w-6 h-6 stroke-[2.5]" />
-                </Link>
-                <span className="text-[10px] font-bold text-brand-accent mt-0.5">
-                  + Jual
-                </span>
-              </div>
-            );
-          }
-
-          const Icon = item.icon;
+    <nav aria-label="Utama" className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-surface-border pb-safe">
+      <div className="min-h-16 grid grid-cols-5 items-stretch gap-1 px-1">
+        {items.map(({ label, href, icon: Icon, sections }) => {
+          const current = sections.some(section => section === pathname || pathname.startsWith(section + "/"));
+          const sell = href === "/sell";
+          const count = href === "/chat" ? unread : 0;
           return (
             <Link
-              key={item.href}
-              href={item.href}
+              key={href}
+              href={href}
+              aria-current={current ? "page" : undefined}
+              aria-label={sell ? "Jual, pasang iklan gadget" : count ? `Chat, ${count} pesan belum dibaca` : undefined}
               className={cn(
-                "flex flex-col items-center justify-center w-14 h-full transition-colors relative",
-                item.isActive ? "text-brand-primary font-bold" : "text-text-muted hover:text-text-secondary"
+                "flex flex-col gap-1 items-center justify-center py-1 min-h-11 rounded-xl text-xs tracking-tight hover:underline active:scale-95",
+                current ? "font-bold text-brand-primary underline underline-offset-2" : "text-text-secondary",
+                sell && "font-bold text-brand-accent"
               )}
             >
-              <motion.div 
-                whileTap={{ scale: 0.8 }}
-                className="relative flex flex-col items-center"
-              >
-                <div className="relative">
-                  <Icon className={cn("w-5 h-5", item.isActive && "stroke-[2.25]")} />
-                  {item.badge && (
-                    <span className="absolute -top-1 -right-2 min-w-3.75 h-3.5 px-0.5 rounded-full bg-brand-primary text-white text-[9px] font-bold flex items-center justify-center">
-                      {item.badge}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] mt-1 tracking-tight">{item.label}</span>
-              </motion.div>
+              <span className={cn("relative", sell && "bg-brand-accent text-white rounded-full p-2")}>
+                <Icon aria-hidden="true" className={cn("size-5", current && "stroke-[2.5]")} />
+                {count > 0 && (
+                  <span aria-hidden="true" className="absolute -top-2 -right-3 min-w-5 px-1 rounded-full bg-brand-primary text-white text-xs font-bold">
+                    {count > 99 ? "99+" : count}
+                  </span>
+                )}
+              </span>
+              {label}
             </Link>
           );
         })}

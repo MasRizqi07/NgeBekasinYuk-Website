@@ -1,125 +1,114 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { Heart, MapPin, Star, ShieldCheck } from "lucide-react";
-import { ProductListing } from "@/types";
+import { useState } from "react";
+import { Heart, MapPin, ShieldCheck, Star } from "lucide-react";
+import type { ProductListing } from "@/types";
 import { formatRupiah } from "@/lib/utils";
 import { useUserStore } from "@/stores/useUserStore";
 
 interface ListingCardProps {
   listing: ProductListing;
   priority?: boolean;
+  compact?: boolean;
 }
 
-export function ListingCard({ listing, priority = false }: ListingCardProps) {
-  const { user, toggleFavorite } = useUserStore();
-  const isFavorite = user.favorites.includes(listing.id);
-
-  // Extract key spec preview (e.g. first spec item)
-  const specEntries = Object.entries(listing.specifications);
-  const keySpec = specEntries.length > 0 ? `${specEntries[0][0]}: ${specEntries[0][1]}` : null;
-
+export function ListingCard({
+  listing,
+  priority = false,
+  compact = false,
+}: ListingCardProps) {
+  const favorite = useUserStore((state) =>
+    state.user.favorites.includes(listing.id),
+  );
+  const toggle = useUserStore((state) => state.toggleFavorite);
+  const [failed, setFailed] = useState<string>();
+  const image = listing.images[0];
   return (
-    <motion.div
-      whileHover={{ y: -4, transition: { duration: 0.15 } }}
-      className="group bg-white rounded-2xl border border-surface-border overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col h-full"
-    >
-      {/* 1:1 Aspect Ratio Media Container */}
-      <Link href={`/product/${listing.slug}`} className="relative aspect-square w-full bg-surface-subtle overflow-hidden">
-        <Image
-          src={listing.images[0] || "/assets/products/ipad-mini-unboxing.png"}
-          alt={listing.title}
-          fill
-          unoptimized={(listing.images[0] || "").startsWith("/api/")}
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          priority={priority}
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
-        />
-
-        {/* Top-Left: Escrow Guarantee Badge */}
-        <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-brand-secondary text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-          <ShieldCheck className="w-3 h-3" />
-          <span>Rekber</span>
-        </div>
-
-        {/* Top-Right: Wishlist Toggle */}
-        <motion.button
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            toggleFavorite(listing.id);
-          }}
-          aria-label="Simpan ke favorit"
-          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full glass flex items-center justify-center text-text-muted hover:text-brand-danger transition-colors shadow-xs"
+    <article className="group relative rounded-2xl border border-surface-border bg-white min-w-0 hover:border-brand-primary">
+      <Link
+        href={`/product/${listing.slug}`}
+        aria-label={listing.title}
+        className="flex h-full flex-col rounded-2xl"
+      >
+        <div
+          className={`relative overflow-hidden rounded-t-2xl bg-surface-subtle ${compact ? "aspect-16/10" : "aspect-square"}`}
         >
-          <Heart
-            className={`w-4 h-4 ${
-              isFavorite ? "fill-brand-danger text-brand-danger" : ""
-            }`}
-          />
-        </motion.button>
-
-        {/* Bottom Overlay: Condition Tag */}
-        <div className="absolute bottom-2 left-2.5">
-          <span className="bg-black/70 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
+          {image && failed !== image ? (
+            <Image
+              src={image}
+              fill
+              alt={listing.title}
+              unoptimized={image.startsWith("/api/")}
+              onError={() => setFailed(image)}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              className="object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+            />
+          ) : (
+            <span className="absolute inset-x-2 top-1/2 text-center text-xs text-text-secondary">
+              Foto tidak tersedia
+            </span>
+          )}
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-brand-secondary px-2 py-1 text-white text-xs font-bold">
+            <ShieldCheck aria-hidden size={14} /> Rekber
+          </span>
+          <span className="absolute bottom-2 left-2 right-2 w-fit max-w-[92%] rounded-md bg-black/80 text-white px-2 py-1 text-xs">
             {listing.conditionLabel}
           </span>
         </div>
-      </Link>
-
-      {/* Body Content */}
-      <div className="p-3 sm:p-4 flex flex-col flex-1 justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          {/* Title (max 2 lines) */}
-          <Link
-            href={`/product/${listing.slug}`}
-            className="font-bold text-xs sm:text-sm text-on-surface line-clamp-2 leading-snug group-hover:text-brand-primary transition-colors"
-          >
+        <div className="flex flex-1 flex-col p-3 sm:p-4 gap-2 wrap-anywhere">
+          <p className="text-sm font-bold group-hover:text-brand-primary line-clamp-2">
             {listing.title}
-          </Link>
-
-          {/* Key Spec Highlight */}
-          {keySpec && (
-            <p className="text-[11px] text-text-muted truncate mt-0.5">
-              {keySpec}
+          </p>
+          {!compact && (
+            <p className="text-xs text-text-secondary">
+              {listing.brand} · {listing.model}
             </p>
           )}
-        </div>
-
-        <div className="flex flex-col gap-1.5 pt-1 border-t border-surface-border/60">
-          {/* Price with Tabular Numbers */}
-          <div className="flex items-baseline justify-between gap-1">
-            <span className="font-extrabold text-sm sm:text-base text-on-surface tabular-nums">
+          <div className="flex flex-wrap items-center gap-1 justify-between mt-auto pt-2 border-t border-surface-border">
+            <strong className="tabular-nums text-sm sm:text-base">
               {formatRupiah(listing.price)}
-            </span>
+            </strong>
             {listing.canNego && (
-              <span className="text-[10px] font-bold text-[#B26A00] bg-[#FFF4E0] px-1.5 py-0.2 rounded-md">
-                Nego
+              <span className="text-xs text-brand-secondary font-bold">
+                Bisa nego
               </span>
             )}
           </div>
-
-          {/* Seller Metadata (City & Rating) */}
-          <div className="flex items-center justify-between text-[11px] text-text-muted">
-            <div className="flex items-center gap-1 truncate max-w-30">
-              <MapPin className="w-3 h-3 text-text-muted shrink-0" />
-              <span className="truncate">{listing.city}</span>
+          {!compact && (
+            <div className="flex flex-wrap gap-1 items-center justify-between text-xs text-text-secondary">
+              <span className="inline-flex gap-1 items-center">
+                <MapPin aria-hidden size={14} className="shrink-0" />
+                {listing.city}
+              </span>
+              {listing.seller.rating > 0 && (
+                <span className="inline-flex gap-1 items-center">
+                  <Star aria-hidden size={14} /> {listing.seller.rating}
+                </span>
+              )}
             </div>
-
-            <div className="flex items-center gap-0.5 shrink-0 font-medium">
-              <Star className="w-3 h-3 fill-brand-warning text-brand-warning" />
-              <span>{listing.seller.rating}</span>
-            </div>
-          </div>
+          )}
         </div>
-      </div>
-    </motion.div>
+      </Link>
+      <button
+        type="button"
+        aria-pressed={favorite}
+        aria-label={`Favorit: ${listing.title}`}
+        onClick={() => toggle(listing.id)}
+        className="absolute right-1 top-1 size-11 rounded-full bg-white grid place-items-center hover:text-brand-danger"
+      >
+        <Heart
+          aria-hidden
+          size={19}
+          className={
+            favorite ? "text-brand-danger fill-current" : "text-on-surface"
+          }
+        />
+      </button>
+    </article>
   );
 }
 

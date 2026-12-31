@@ -27,7 +27,7 @@ test.describe("Admin Route Access Control & Cookie Tampering Defense (HP2-P0-01,
 
     await page.goto("/admin/dashboard");
     // Middleware redirects non-admin to "/"
-    await page.waitForURL("http://localhost:3000/", { timeout: 10_000 });
+    await page.waitForURL("/", { timeout: 10_000 });
   });
 
   test("ATTACK: forged unsigned ADMIN cookie is strictly denied and redirected to /login", async ({ page, context }) => {

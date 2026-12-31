@@ -289,7 +289,7 @@ export function OfferCard({
       {isLatestForOffer && displayStatus === "ACCEPTED" && isSeller && (
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-brand-secondary bg-brand-secondary-light/60 rounded-lg px-2.5 py-2">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-          <span>Harga nego aktif — menunggu pembeli melakukan checkout.</span>
+          <span>Harga disepakati. Menunggu pembeli menyelesaikan checkout.</span>
         </div>
       )}
 

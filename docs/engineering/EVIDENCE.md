@@ -1,5 +1,7 @@
 # Engineering Evidence & Verification Standards
 
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 Every phase and pull request in NgeBekasinYuk is accepted only on raw, reproducible tool output committed under `proofs/<phase>/` or cited directly by committed `file:line`.
 
 ## 1. Required Phase Artifacts

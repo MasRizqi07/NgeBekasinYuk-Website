@@ -112,7 +112,7 @@ test.describe("QA Fixes E2E: Mobile Overflow, Auth Identity, Next Redirect, GoSe
     expect(createdOrder.shippingFee).toBe(45000);
 
     // Simulate payment -> FUNDED -> Simulasi Kirim Resi -> SHIPPED
-    await page.click('button:has-text("⚡ Simulasi Bayar Sekarang")');
+    await page.getByRole("button", { name: "Simulasi Bayar Sekarang" }).click();
     await page.waitForURL(new RegExp(`/orders/${orderId}`), { timeout: 15_000 });
 
     await page.getByRole("button", { name: /1\. Simulasi Kirim Resi/i }).click();

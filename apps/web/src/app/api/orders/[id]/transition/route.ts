@@ -79,7 +79,9 @@ export async function POST(
       throw err;
     }
 
-    // If transitioning to COMPLETED, execute authoritative escrow release!
+    if (toStatus === "DISPUTED" || order.status === "DISPUTED") {
+      return NextResponse.json({ error: "DISPUTE_REQUIRED", message: "Gunakan ruang mediasi sengketa." }, { status: 422 });
+    }
     if (toStatus === "COMPLETED") {
       if (effectiveActorRole !== "BUYER" && effectiveActorRole !== "ADMIN") {
         return NextResponse.json(

@@ -1,5 +1,7 @@
 # NgeBekasinYuk Order State Machine Specification
 
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Formal Order Lifecycle
 
 ```mermaid

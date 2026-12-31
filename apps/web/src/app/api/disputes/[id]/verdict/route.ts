@@ -93,14 +93,6 @@ export async function POST(
       adminNotes,
     });
 
-    await AuditLogger.log({
-      userId: session.id,
-      action: "ADMIN_VERDICT",
-      targetType: "Dispute",
-      targetId: disputeId,
-      details: { verdict, result: "SUCCESS" },
-    });
-
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof DisputeDomainError) {

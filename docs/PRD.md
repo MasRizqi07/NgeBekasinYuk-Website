@@ -1,5 +1,7 @@
 # 📦 PRD — "NgeBekasinYuk" Marketplace Barang Bekas Teknologi
 
+> Spesifikasi produk · [Indeks](README.md) · [Tampilan aplikasi](GALERI.md) · [Fitur yang sudah berjalan](engineering/STATUS.md)
+
 ## 1. Overview & Visi
 Platform e-commerce C2C khusus barang bekas teknologi untuk pasar Indonesia. Fokus utama: keamanan transaksi via escrow (anti tipu-tipu) + kemudahan jual-beli dengan gaya UI/UX lokal yang familiar.
 

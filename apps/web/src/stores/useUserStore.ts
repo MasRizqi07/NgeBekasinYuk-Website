@@ -67,7 +67,6 @@ interface UserStore {
   addAddress: (addr: Omit<UserAddress, "id">) => void;
   setDefaultAddress: (id: string) => void;
   toggleFavorite: (listingId: string) => void;
-  submitKYC: (nik: string, ktpPhoto: string, selfiePhoto: string) => void;
   login: (email?: string, serverUser?: ServerSessionUserPayload) => void;
   logout: () => Promise<void>;
 }
@@ -193,21 +192,6 @@ export const useUserStore = create<UserStore>()(
             },
           };
         }),
-
-      submitKYC: (nik, ktpPhoto, selfiePhoto) =>
-        set((state) => ({
-          user: {
-            ...state.user,
-            isKYCVerified: true,
-            trustScore: Math.min(100, (state.user.trustScore || 50) + 10),
-            kycData: {
-              nik,
-              ktpPhotoUrl: ktpPhoto,
-              selfieUrl: selfiePhoto,
-              verifiedAt: new Date().toISOString(),
-            },
-          },
-        })),
 
       login: (email, serverUser) => {
         if (serverUser) {

@@ -1,163 +1,107 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  Bell,
-  ShieldCheck,
-  Tag,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  CheckCheck,
-  Truck,
-} from "lucide-react";
 import { useNotificationStore } from "@/stores/useNotificationStore";
-
-type FilterTab = "ALL" | "ESCROW" | "OFFER" | "SYSTEM";
+import { useUserStore } from "@/stores/useUserStore";
 
 export default function NotificationsPage() {
-  const { notifications, markAsRead, markAllAsRead } = useNotificationStore();
-  const [activeTab, setActiveTab] = useState<FilterTab>("ALL");
-
-  const filtered = notifications.filter((item) => {
-    if (activeTab === "ALL") return true;
-    if (activeTab === "ESCROW")
-      return (
-        item.type === "ESCROW" ||
-        item.type === "ORDER" ||
-        item.type === "SHIPPING" ||
-        item.type === "INSPECTION" ||
-        item.type === "COMPLETED" ||
-        item.type === "DISPUTE"
-      );
-    if (activeTab === "OFFER") return item.type === "OFFER";
-    if (activeTab === "SYSTEM") return item.type === "REVIEW" || item.type === "PROMO";
-    return true;
-  });
-
-  const getIcon = (type: string) => {
-    switch (type) {
-      case "ESCROW":
-      case "ORDER":
-        return <ShieldCheck className="w-4 h-4 text-primary" />;
-      case "OFFER":
-        return <Tag className="w-4 h-4 text-amber-600" />;
-      case "INSPECTION":
-        return <Clock className="w-4 h-4 text-amber-600" />;
-      case "SHIPPING":
-        return <Truck className="w-4 h-4 text-blue-600" />;
-      case "COMPLETED":
-        return <CheckCircle2 className="w-4 h-4 text-secondary" />;
-      case "DISPUTE":
-        return <AlertTriangle className="w-4 h-4 text-red-600" />;
-      default:
-        return <Bell className="w-4 h-4 text-primary" />;
-    }
-  };
-
+  const { owner, status, notifications, unread, mark, sync } =
+    useNotificationStore();
+  const { user, authStatus } = useUserStore();
+  const [filter, setFilter] = useState("Semua");
+  const items = notifications.filter(
+    (n) =>
+      filter === "Semua" ||
+      (filter === "Belum dibaca"
+        ? !n.isRead
+        : filter === "Transaksi"
+          ? ["ORDER", "ESCROW", "DISPUTE", "PAYMENT"].includes(n.type)
+          : n.type === "OFFER"),
+  );
   return (
-    <div className="min-h-screen bg-surface pb-32 pt-4">
-      <div className="max-w-2xl mx-auto px-4 space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl md:text-2xl font-black text-on-surface">Pusat Notifikasi</h1>
-            <p className="text-xs text-on-surface-variant">
-              Pembaruan status transaksi rekber, chat penawaran, dan keamanan akun
-            </p>
-          </div>
+    <div className="w-full max-w-2xl mx-auto px-4 py-8 space-y-5">
+      <h1 className="text-2xl font-bold">Pusat notifikasi</h1>
+      {authStatus === "unauthenticated" ? (
+        <Link
+          className="inline-flex items-center min-h-11 text-primary"
+          href="/login?next=/notifications"
+        >
+          Masuk untuk melihat notifikasi
+        </Link>
+      ) : authStatus === "loading" ||
+        owner !== user.id ||
+        status === "loading" ? (
+        <p role="status">Memuat notifikasi…</p>
+      ) : status === "error" ? (
+        <p role="alert">
+          Notifikasi gagal diperbarui.{" "}
           <button
-            onClick={markAllAsRead}
-            className="text-xs font-bold text-primary flex items-center gap-1 hover:underline"
+            className="text-primary underline"
+            onClick={() => sync(user.id)}
           >
-            <CheckCheck className="w-4 h-4" />
-            <span>Tandai Semua Dibaca</span>
+            Coba lagi
           </button>
-        </div>
-
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
-          {[
-            { id: "ALL", label: "Semua" },
-            { id: "ESCROW", label: "Transaksi & Escrow" },
-            { id: "OFFER", label: "Penawaran Harga" },
-            { id: "SYSTEM", label: "Info Sistem" },
-          ].map((tab) => (
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 items-center justify-between text-sm">
+            <span>
+              {notifications.length} notifikasi terbaru · {unread} belum dibaca
+            </span>
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as FilterTab)}
-              className={`px-4 py-2 rounded-full font-bold whitespace-nowrap transition-all ${
-                activeTab === tab.id
-                  ? "bg-primary text-on-primary shadow-xs"
-                  : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"
-              }`}
+              className="text-primary font-semibold"
+              disabled={!unread}
+              onClick={() => mark()}
             >
-              {tab.label}
+              Tandai semua dibaca
             </button>
-          ))}
-        </div>
-
-        {/* Notification List */}
-        {filtered.length === 0 ? (
-          <div className="bg-surface-container-lowest rounded-3xl p-12 text-center border border-outline-variant/30 space-y-3">
-            <div className="w-14 h-14 rounded-full bg-surface-container-low flex items-center justify-center mx-auto text-on-surface-variant">
-              <Bell className="w-6 h-6 opacity-40" />
-            </div>
-            <h3 className="font-bold text-sm text-on-surface">Tidak ada notifikasi di tab ini</h3>
-            <p className="text-xs text-on-surface-variant max-w-xs mx-auto">
-              Notifikasi penting terkait transaksi dan negosiasi akan muncul di sini.
-            </p>
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            {filtered.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => markAsRead(item.id)}
-                className={`p-4 rounded-2xl border transition-all flex items-start gap-3.5 ${
-                  item.isRead
-                    ? "bg-surface-container-lowest border-outline-variant/30 opacity-90"
-                    : "bg-surface-container-lowest border-primary/30 shadow-xs ring-1 ring-primary/10"
-                }`}
-              >
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                    item.isRead ? "bg-surface-container" : "bg-primary/10"
-                  }`}
+          <div className="flex flex-wrap gap-2">
+            {["Semua", "Belum dibaca", "Transaksi", "Penawaran"].map(
+              (label) => (
+                <button
+                  key={label}
+                  aria-pressed={filter === label}
+                  onClick={() => setFilter(label)}
+                  className={`px-3 text-sm rounded-xl ${filter === label ? "bg-primary text-white font-bold" : "bg-surface-container"}`}
                 >
-                  {getIcon(item.type)}
-                </div>
-
-                <div className="flex-1 min-w-0 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-bold text-on-surface truncate">{item.title}</h4>
-                    <span className="text-[10px] text-on-surface-variant shrink-0">
-                      {item.timestamp}
-                    </span>
-                  </div>
-                  <p className="text-on-surface-variant mt-1 leading-relaxed">{item.message}</p>
-
-                  {item.link && (
-                    <Link
-                      href={item.link}
-                      className="inline-flex items-center gap-1 font-bold text-primary hover:underline mt-2 text-[11px]"
-                    >
-                      <span>Buka Halaman Terkait</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  )}
-                </div>
-
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+          {!items.length && (
+            <p role="status">Belum ada notifikasi untuk pilihan ini.</p>
+          )}
+          {items.map((item) => (
+            <article
+              key={item.id}
+              className="p-5 bg-surface-card rounded-2xl border border-surface-border space-y-2"
+            >
+              <h2 className="font-bold">{item.title}</h2>
+              <p className="text-xs text-text-muted">
+                {item.isRead ? "Dibaca" : "Belum dibaca"} ·{" "}
+                {new Date(item.createdAt).toLocaleString("id-ID")}
+              </p>
+              <p>{item.message}</p>
+              <div className="flex flex-wrap gap-3 text-sm font-semibold text-primary">
+                {item.link && (
+                  <Link
+                    className="inline-flex items-center min-h-11"
+                    href={item.link}
+                  >
+                    Buka rincian
+                  </Link>
+                )}
                 {!item.isRead && (
-                  <span className="w-2 h-2 rounded-full bg-primary shrink-0 mt-1.5"></span>
+                  <button onClick={() => mark(item.id)}>Tandai dibaca</button>
                 )}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            </article>
+          ))}
+        </>
+      )}
     </div>
   );
 }

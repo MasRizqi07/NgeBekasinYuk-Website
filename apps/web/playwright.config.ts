@@ -22,11 +22,11 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      name: process.env.QA_WEBKIT === "1" ? "webkit" : "chromium",
+      use: { ...devices[process.env.QA_WEBKIT === "1" ? "Desktop Safari" : "Desktop Chrome"] },
     },
   ],
-  webServer: {
+  webServer: process.env.PLAYWRIGHT_TEST_BASE_URL ? undefined : {
     command: "pnpm dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,

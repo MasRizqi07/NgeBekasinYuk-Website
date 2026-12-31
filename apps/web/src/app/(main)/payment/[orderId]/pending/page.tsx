@@ -262,10 +262,10 @@ export default function PendingPaymentPage() {
             </span>
             <div className="flex flex-col min-w-0">
               <span className="font-bold text-xs text-on-primary-fixed truncate">
-                Menunggu sinyal pembayaran otomatis...
+                Menunggu simulasi pembayaran
               </span>
               <span className="text-[11px] text-on-surface-variant truncate">
-                Sistem memindai mutasi rekening escrow setiap detik
+                Gunakan tombol simulasi. Jangan transfer uang.
               </span>
             </div>
           </div>
@@ -663,7 +663,7 @@ export default function PendingPaymentPage() {
       </div>
 
       {/* Fixed Bottom Action Dock */}
-      <div className="fixed bottom-0 inset-x-0 bg-surface-container-lowest/95 backdrop-blur-xl p-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)] border-t border-outline-variant/30 z-40">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:bottom-0 inset-x-0 bg-surface-container-lowest p-4 border-t border-outline-variant z-40">
         <div className="max-w-md mx-auto space-y-2">
           <button
             onClick={handleSimulatePayment}
@@ -671,7 +671,7 @@ export default function PendingPaymentPage() {
             className="w-full h-12 bg-primary text-on-primary rounded-xl font-bold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 shadow-[0_4px_16px_0_rgba(15,111,255,0.32)] active:scale-[0.98] disabled:opacity-75"
           >
             <RotateCw className={`w-4 h-4 ${isSimulating ? "animate-spin" : ""}`} />
-            <span>{isSimulating ? "Memverifikasi Mutasi Bank..." : "⚡ Simulasi Bayar Sekarang"}</span>
+            <span>{isSimulating ? "Memproses simulasi…" : "Simulasi Bayar Sekarang"}</span>
           </button>
           <div className="flex items-center justify-between px-2">
             <Link

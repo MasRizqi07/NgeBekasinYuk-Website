@@ -1,5 +1,7 @@
 # Staging Validation & Production Readiness Checklist
 
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 **Status:** READY FOR OPERATIONAL EXECUTION (Owner Action Items)  
 **Target Environment:** Staging / Production Pre-Flight  
 **Requirement Reference:** Master Prompt Phase 6  

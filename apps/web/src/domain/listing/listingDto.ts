@@ -50,24 +50,23 @@ export interface ListingPublicDto extends ProductListing {
 }
 
 function buildSellerDto(row: ListingRawRow): SellerProfile {
-  const city = row.storeCity || "Jakarta Selatan";
-  const rating = row.storeRating ?? 5.0;
+  const city = row.storeCity || "Lokasi belum diisi";
+  const rating = row.storeRating ?? 0;
   const totalSales = row.storeTotalSales ?? 0;
 
   return {
     id: row.sellerId,
     name: row.storeName || row.sellerName,
-    avatar: row.sellerAvatar || "/assets/products/ipad-mini-unboxing.png",
+    avatar: row.sellerAvatar || "/assets/logo/logo.png",
     verifiedKYC: Boolean(row.sellerIsVerified),
     isVerified: Boolean(row.sellerIsVerified),
-    isOnline: true,
     trustScore: Math.min(100, Math.round(rating * 20)),
     rating,
-    reviewCount: totalSales,
+    reviewCount: 0,
     location: city,
     city,
     joinedDate: new Date(row.sellerCreatedAt).toISOString(),
-    responseTime: "± 10 menit",
+    responseTime: "",
     successTransactions: totalSales,
   };
 }
@@ -116,9 +115,8 @@ export function mapListingToDto(
       Kategori: resolvedCategoryLabel,
       Kondisi: conditionMeta.label,
     },
-    completeness: ["Unit Utama", "Kemasan Aman Escrow"],
-    diagnosticPassed: Boolean(row.sellerIsVerified),
-    diagnosticTool: row.sellerIsVerified ? "Verified Seller Check" : undefined,
+    completeness: [],
+    diagnosticPassed: false,
     seller,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),

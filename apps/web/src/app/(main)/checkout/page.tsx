@@ -267,7 +267,7 @@ function CheckoutContent() {
               Dana Aman Ditahan Rekber
             </h2>
             <span className="bg-brand-secondary text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-              Proteksi 100%
+              Rekening bersama
             </span>
           </div>
           <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">

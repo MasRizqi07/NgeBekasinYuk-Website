@@ -20,8 +20,60 @@ import {
 import { useUserStore } from "@/stores/useUserStore";
 import { ListingCard } from "@/components/features/ListingCard";
 import type { ProductListing } from "@/types";
+import type { SellerReview } from "@/lib/reviews";
 
 type ProfileTab = "LISTINGS" | "REVIEWS" | "ABOUT";
+
+function SellerReviews() {
+  const [reviews, setReviews] = useState<SellerReview[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const res = await fetch("/api/reviews", { signal: controller.signal, cache: "no-store" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!controller.signal.aborted) setReviews(data);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [attempt]);
+
+  return (
+    <section className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant space-y-3 text-sm">
+      <h2 className="font-bold text-on-surface">Ulasan terbaru dari pembeli</h2>
+      {failed ? (
+        <div role="alert">
+          Ulasan gagal dimuat.
+          <button type="button" className="min-h-11 px-3 text-brand-primary hover:underline active:underline" onClick={() => {
+            setFailed(false);
+            setAttempt(n => n + 1);
+          }}>Muat ulang</button>
+        </div>
+      ) : !reviews ? <p role="status">Memuat ulasan…</p> : !reviews.length ? (
+        <p>Belum ada ulasan. Pembeli bisa memberi nilai setelah transaksi selesai.</p>
+      ) : (
+        <>
+          <p className="text-text-secondary">Menampilkan hingga 20 ulasan terbaru untuk barang yang kamu jual.</p>
+          {reviews.map(row => (
+            <article key={row.orderId} className="border-t border-outline-variant pt-3 space-y-1 wrap-anywhere">
+              <h3 className="font-semibold">{row.title}</h3>
+              <p>{row.rating} dari 5 bintang · {new Date(row.createdAt).toLocaleDateString("id-ID")}</p>
+              {!!row.tags.length && <p className="text-text-secondary">{row.tags.join(" · ")}</p>}
+              {row.comment && <p className="whitespace-pre-wrap">{row.comment}</p>}
+              <Link className="inline-flex items-center min-h-11 font-semibold text-brand-primary hover:underline active:underline" href={`/orders/${encodeURIComponent(row.orderId)}`}>Lihat pesanan</Link>
+            </article>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -120,15 +172,15 @@ export default function ProfilePage() {
     user.role === "ADMIN"
       ? "Administrator"
       : user.role === "SELLER"
-      ? "Power Merchant"
-      : "Tech Buyer & Seller";
+      ? "Penjual"
+      : "Pembeli";
 
   return (
     <div className="min-h-screen bg-surface pb-32 pt-4">
       <div className="max-w-2xl mx-auto px-4 space-y-4">
         {/* Profile Card Header */}
         <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/30 shadow-xs space-y-4">
-          <div className="flex items-start gap-4">
+          <div className="flex items-start gap-3 max-[410px]:flex-col">
             <div className="relative shrink-0">
               <div className="w-20 h-20 rounded-full bg-linear-to-tr from-primary to-primary-container flex items-center justify-center text-on-primary font-black text-2xl shadow-sm overflow-hidden">
                 {user.avatar ? (
@@ -161,17 +213,17 @@ export default function ProfilePage() {
                   </h1>
                   <p className="text-xs text-on-surface-variant truncate">{user.email}</p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/profile/verification"
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition-all ${
+                    className={`min-h-11 text-xs font-bold px-2.5 py-1 rounded-xl flex items-center gap-1 transition-all ${
                       user.isKYCVerified
                         ? "bg-secondary-fixed text-on-secondary-fixed"
                         : "bg-primary text-on-primary shadow-xs hover:bg-primary/90"
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{user.isKYCVerified ? "e-KYC Verified" : "Verifikasi e-KYC"}</span>
+                    <span>{user.isKYCVerified ? "Status e-KYC" : "Verifikasi e-KYC"}</span>
                   </Link>
                   <button
                     type="button"
@@ -341,12 +393,7 @@ export default function ProfilePage() {
         )}
 
         {activeTab === "REVIEWS" && (
-          <div className="bg-surface-container-lowest p-5 rounded-2xl border border-outline-variant/30 text-center space-y-2 text-xs">
-            <h3 className="font-bold text-on-surface">Ulasan Pembeli Terverifikasi</h3>
-            <p className="text-on-surface-variant leading-relaxed">
-              Belum ada ulasan transaksi server untuk akun <strong>{displayName}</strong>.
-            </p>
-          </div>
+          <SellerReviews key={user.id} />
         )}
 
         {activeTab === "ABOUT" && (

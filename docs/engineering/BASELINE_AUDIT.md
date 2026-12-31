@@ -1,5 +1,7 @@
 # NgeBekasinYuk — Baseline Forensic Audit Report
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 **Date**: September 11, 2026  
 **Auditor**: Principal Software Engineer & Application Security Architect  
 **Codebase**: `MasRizqi07/NgeBekasinYuk-Website`  

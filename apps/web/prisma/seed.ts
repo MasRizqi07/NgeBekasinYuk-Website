@@ -97,7 +97,7 @@ async function main() {
         create: {
           id: "wallet-seller-dimas",
           activeBalance: 2450000, // From completed Sony WH-1000XM4
-          heldBalance: 7500000,   // In inspection (iPad Air 5 escrow fixture)
+          heldBalance: 7_500_000 + 9_800_000, // Inspection and frozen dispute, excluding shipping.
         },
       },
       bankAccounts: {
@@ -556,7 +556,7 @@ async function main() {
       images: {
         create: [
           {
-            url: "https://lh3.googleusercontent.com/aida-public/AB6AXuDF_e7V1i_YwW6-e41p0oQhE7xN4_s_n6eP3_9mPj4rGkQ5zC8x8b2A1",
+            url: "/assets/products/no-photo.svg",
             isPrimary: true,
             sortOrder: 1,
           },
@@ -795,18 +795,6 @@ async function main() {
           reason: "DAMAGED_IN_TRANSIT",
           description: "Layar retak halus di pojok kanan atas saat unboxing, tidak sesuai deskripsi mulus no minus.",
           status: "UNDER_REVIEW",
-          evidences: {
-            create: [
-              {
-                uploadedBy: buyer.id,
-                uploaderRole: "BUYER",
-                fileUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDF_e7V1i_YwW6-e41p0oQhE7xN4_s_n6eP3_9mPj4rGkQ5zC8x8b2A1",
-                fileType: "image/jpeg",
-                fileSize: 1048576,
-                description: "Foto unboxing memperlihatkan retakan pada layar",
-              },
-            ],
-          },
           messages: {
             create: [
               {
@@ -828,7 +816,14 @@ async function main() {
     },
   });
 
-  // 4. Create Security Audit Log
+  await prisma.notification.createMany({
+    data: [orderInspecting, orderCompleted, orderDisputed].map(order => ({
+      userId: order.buyerId, type: "ORDER", title: `Pesanan ${order.orderNumber}`,
+      message: order.id === orderInspecting.id ? "Periksa barang sebelum mengonfirmasi penerimaan." :
+        order.id === orderCompleted.id ? "Transaksi selesai." : "Sengketa sedang ditinjau.",
+      linkUrl: `/orders/${order.id}`, isRead: order.id === orderCompleted.id,
+    })),
+  });
   await prisma.auditLog.create({
     data: {
       action: "ESCROW_RELEASE",

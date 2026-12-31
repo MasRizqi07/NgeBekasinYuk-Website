@@ -138,7 +138,7 @@ export default function SellPage() {
 
     const finalDescription = [
       description.trim() ||
-        "Unit terawat mulus, fungsi 100% normal tanpa kendala. Siap dikirim dan diuji via Escrow NgeBekasinYuk.",
+        "Penjual belum menambahkan keterangan kondisi.",
       completeness.length > 0
         ? `\nKelengkapan: ${completeness.join(", ")}`
         : "",

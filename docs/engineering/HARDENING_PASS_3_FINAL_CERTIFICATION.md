@@ -1,5 +1,7 @@
 # Hardening Pass #3 Final Certification (Security Closure Patch Applied)
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Executive Summary & Audit History
 
 Following the initial completion of Hardening Pass #3 (`3542ba0e8a4e0a0d11180b2cb791a38278d6f8ae`), an independent evaluation conducted **Audit Pass #4**, awarding the codebase a defensible status of **Production-Candidate RC+** (Score: 8.8/10). The audit highlighted that while session revocation, persistent TOTP replay defense, AES-GCM encryption, proxy migration, and exact-SHA CI were all successfully delivered, four critical P0/P1 gaps required a targeted **Final Security Closure Patch** prior to final **Production Candidate** certification.

@@ -1,9 +1,10 @@
 "use client";
+import { useIsMounted } from "@/lib/hooks/useIsMounted";
 
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Lock, Mail, ArrowRight } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { useUserStore } from "@/stores/useUserStore";
 import { useToast } from "@/components/ui/Toast";
 import { resolveSafeRedirectPath } from "@/lib/auth/redirect";
@@ -16,7 +17,9 @@ function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const ready = useIsMounted();
   const [isLoading, setIsLoading] = useState(false);
 
   const redirectTarget = resolveSafeRedirectPath(
@@ -25,6 +28,7 @@ function LoginForm() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
     setErrorMessage("");
     setIsLoading(true);
 
@@ -32,49 +36,46 @@ function LoginForm() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !data.user) {
         const msg = data.message || "Email atau kata sandi tidak cocok.";
         setErrorMessage(msg);
-        showToast(msg, "error");
-        setIsLoading(false);
         return;
       }
 
-      if (data.user) {
-        setAuthenticatedUser(data.user);
-      }
+      setAuthenticatedUser(data.user);
       await syncSession();
-      showToast("Selamat datang kembali di NgeBekasinYuk!", "success");
-      router.push(redirectTarget);
+      if (!useUserStore.getState().isLoggedIn) {
+        setErrorMessage("Sesi belum aktif. Periksa koneksi dan izin cookie lalu coba lagi.");
+        return;
+      }
+      router.replace(redirectTarget);
       router.refresh();
     } catch {
       const msg = "Terjadi kendala jaringan saat masuk.";
       setErrorMessage(msg);
-      showToast(msg, "error");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-surface-container-lowest rounded-3xl p-6 md:p-8 border border-outline-variant/30 shadow-sm space-y-5 text-xs">
+    <main className="bg-surface-container-lowest rounded-3xl p-5 md:p-8 border border-outline-variant shadow-sm space-y-4 text-sm">
       <div className="text-center space-y-1">
         <h1 className="text-xl font-black text-on-surface">Masuk ke Akun</h1>
         <p className="text-on-surface-variant">
-          Jual beli gadget secondhand dengan proteksi rekening bersama platform
+          Gunakan email yang kamu pakai saat mendaftar.
         </p>
       </div>
 
       {errorMessage && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold">
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-800 rounded-xl font-semibold">
           {errorMessage}
         </div>
       )}
 
-      {/* Honest Demo Notice for Google OAuth (never simulates client auth) */}
       <button
         type="button"
         onClick={() => {
@@ -83,9 +84,9 @@ function LoginForm() {
             "info"
           );
         }}
-        className="w-full py-3 bg-surface-container-low/70 hover:bg-surface-container text-on-surface-variant rounded-xl font-semibold border border-outline-variant/30 flex items-center justify-center gap-2.5 transition-all"
+        className="w-full min-h-11 p-2 bg-surface-container-low hover:underline active:bg-surface-container text-on-surface-variant rounded-xl font-semibold border border-outline flex items-center justify-center gap-2.5"
       >
-        <svg className="w-4 h-4 opacity-70" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 24 24">
           <path
             fill="#4285F4"
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -103,75 +104,73 @@ function LoginForm() {
             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
           />
         </svg>
-        <span>Masuk dengan Google (Nonaktif di Mode Demo)</span>
+        <span>Kenapa Google belum tersedia?</span>
       </button>
 
-      <div className="flex items-center gap-3">
-        <div className="h-px bg-outline-variant/30 flex-1"></div>
-        <span className="text-[11px] text-on-surface-variant font-medium">dengan email akun</span>
-        <div className="h-px bg-outline-variant/30 flex-1"></div>
-      </div>
-
-      <form onSubmit={handleLogin} className="space-y-3.5">
+      <form onSubmit={handleLogin} inert={!ready} aria-busy={!ready || isLoading} className="space-y-3.5">
         <div className="space-y-1">
-          <label className="font-bold text-on-surface">Email / No. Handphone</label>
+          <label htmlFor="email" className="font-bold text-on-surface">Alamat email</label>
           <div className="relative flex items-center">
-            <Mail className="w-4 h-4 text-on-surface-variant absolute left-3" />
+            <Mail aria-hidden="true" className="pointer-events-none size-4 text-on-surface-variant absolute left-3" />
             <input
+              disabled={!ready}
               type="email"
+              id="email"
+              name="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@email.com"
               required
-              className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary border border-outline-variant/30"
+              className="w-full min-w-0 text-base pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface border border-outline"
             />
           </div>
         </div>
 
         <div className="space-y-1">
           <div className="flex justify-between items-center">
-            <label className="font-bold text-on-surface">Kata Sandi</label>
+            <label htmlFor="password" className="font-bold text-on-surface">Kata sandi</label>
             <button
               type="button"
-              onClick={() =>
-                showToast(
-                  "Pemulihan kata sandi otomatis belum tersedia pada mode demo.",
-                  "info"
-                )
-              }
-              className="text-[11px] text-primary hover:underline font-semibold"
+              onClick={() => setVisible(!visible)}
+              aria-controls="password"
+              className="text-xs min-h-11 text-brand-primary hover:underline active:underline font-semibold"
             >
-              Lupa sandi?
+              {visible ? "Sembunyikan" : "Tampilkan"}
             </button>
           </div>
           <div className="relative flex items-center">
-            <Lock className="w-4 h-4 text-on-surface-variant absolute left-3" />
+            <Lock aria-hidden="true" className="pointer-events-none size-4 text-on-surface-variant absolute left-3" />
             <input
-              type="password"
+              disabled={!ready}
+              type={visible ? "text" : "password"}
+              id="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary border border-outline-variant/30"
+              className="w-full min-w-0 text-base pl-10 pr-3 py-2.5 rounded-xl bg-surface-container-low text-on-surface border border-outline"
             />
           </div>
         </div>
 
         <button
           type="submit"
-          disabled={isLoading}
-          className="w-full py-3 bg-primary text-on-primary rounded-xl font-bold text-xs shadow-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-75"
+          disabled={!ready || isLoading}
+          className="w-full min-h-11 py-3 bg-brand-primary text-white rounded-xl font-bold hover:bg-brand-primary-hover hover:underline active:scale-[.99] disabled:opacity-75"
         >
           <span>{isLoading ? "Memproses..." : "Masuk ke Akun"}</span>
-          <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
       <div className="text-center pt-2">
         <span className="text-on-surface-variant">Belum punya akun? </span>
-        <Link href="/register" className="font-bold text-primary hover:underline">
+        <Link href="/register" className="inline-flex items-center min-h-11 font-bold text-brand-primary hover:underline active:underline">
           Daftar Sekarang
         </Link>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -179,7 +178,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="bg-surface-container-lowest rounded-3xl p-6 md:p-8 border border-outline-variant/30 shadow-sm h-96 animate-pulse" />
+        <div role="status" className="bg-surface-container-lowest rounded-3xl p-6 min-h-96">Memuat formulir masuk…</div>
       }
     >
       <LoginForm />

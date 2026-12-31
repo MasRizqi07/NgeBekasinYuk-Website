@@ -220,6 +220,7 @@ model PriceOffer {
 // --------------------------------------------------------
 
 model Order {
+  review               OrderReview?
   id                   String              @id @default(cuid())
   orderNumber          String              @unique // Public reference: ORD-2026-XXXXXX
   buyerId              String
@@ -266,6 +267,15 @@ model Order {
   @@index([buyerId])
   @@index([sellerId])
   @@index([status])
+}
+
+model OrderReview {
+  orderId   String   @id
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rating    Int
+  tags      String[]
+  comment   String   @db.VarChar(1000)
+  createdAt DateTime @default(now())
 }
 
 model OrderStatusHistory {

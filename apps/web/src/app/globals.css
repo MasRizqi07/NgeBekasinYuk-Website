@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --font-inter: var(--font-inter, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-inter: 'Inter Variable', sans-serif;
   
   /* Brand Tokens */
-  --brand-primary: #0F6FFF;
+  --brand-primary: #0055c9;
   --brand-primary-hover: #0A5BD6;
   --brand-primary-soft: #EBF2FF;
   --brand-secondary: #00C48C;
@@ -24,7 +24,7 @@
   --border-color: #E3E8EF;
   --text-primary: #1A1D23;
   --text-secondary: #5C6575;
-  --text-muted: #8A94A6;
+  --text-muted: #535f72;
 }
 
 .dark {
@@ -35,7 +35,7 @@
   --border-color: #333333;
   --text-primary: #F5F5F5;
   --text-secondary: #A0A0A0;
-  --text-muted: #737373;
+  --text-muted: #bdc7d6;
 
   /* Template Theme Colors Compatibility - Dark Mode */
   --color-surface: #121212;
@@ -61,21 +61,21 @@
 @theme {
   --font-sans: var(--font-inter);
   
-  --color-brand-primary: #0F6FFF;
+  --color-brand-primary: #0055c9;
   --color-brand-primary-hover: #0A5BD6;
   --color-brand-primary-soft: #EBF2FF;
-  --color-brand-secondary: #00C48C;
+  --color-brand-secondary: #006649;
   --color-brand-secondary-light: #E6F9F3;
-  --color-brand-accent: #FF7A00;
-  --color-brand-accent-hover: #E66E00;
+  --color-brand-accent: #994000;
+  --color-brand-accent-hover: #813500;
   --color-brand-accent-soft: #FFF2E5;
-  --color-brand-danger: #E5484D;
+  --color-brand-danger: #b42331;
   --color-brand-danger-soft: #FDE8E8;
   --color-brand-warning: #F5A524;
   --color-brand-warning-soft: #FEF6E7;
 
   /* Template Theme Colors Compatibility */
-  --color-primary: #0F6FFF;
+  --color-primary: #0055c9;
   --color-primary-container: #006bfb;
   --color-primary-fixed: #dae2ff;
   --color-primary-fixed-dim: #b1c5ff;
@@ -85,7 +85,7 @@
   --color-on-primary-container: #fefcff;
   --color-inverse-primary: #b1c5ff;
 
-  --color-secondary: #00C48C;
+  --color-secondary: #006649;
   --color-secondary-container: #60f9bd;
   --color-secondary-fixed: #63fcc0;
   --color-secondary-fixed-dim: #3fdfa5;
@@ -94,7 +94,7 @@
   --color-on-secondary-fixed-variant: #005138;
   --color-on-secondary-container: #00714f;
 
-  --color-tertiary: #FF7A00;
+  --color-tertiary: #994000;
   --color-tertiary-container: #bb5800;
   --color-tertiary-fixed: #ffdbc8;
   --color-tertiary-fixed-dim: #ffb68b;
@@ -103,7 +103,7 @@
   --color-on-tertiary-fixed-variant: #753400;
   --color-on-tertiary-container: #fffbff;
 
-  --color-error: #E5484D;
+  --color-error: #b42331;
   --color-error-container: #ffdad6;
   --color-on-error: #ffffff;
   --color-on-error-container: #93000a;
@@ -129,7 +129,38 @@
   --color-on-background: #1A1D23;
 }
 
-/* Custom Utilities */
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-surface-card: var(--bg-card);
+  --color-surface-subtle: var(--bg-subtle);
+  --color-surface-border: var(--border-color);
+}
+@layer base {
+  html { scroll-padding-block: 6rem calc(6rem + env(safe-area-inset-bottom)); }
+  :where(button, a[href], summary, select, label[for], input:is([type=checkbox],[type=radio]), [role=button], [role=tab], [role=switch]) { cursor: pointer; }
+  :where(button, select, input:not([type=checkbox], [type=radio], [type=hidden], [type=file])) { min-height: 44px; }
+  button { min-width: 44px; }
+  :disabled { cursor: not-allowed; opacity: .65; }
+  :where(button:enabled, a[href]):hover { text-decoration: underline; text-underline-offset: .2em; }
+  :where(button:enabled, a[href]):active { filter: brightness(.88); }
+  :where(p,h1,h2,h3,h4) { overflow-wrap: anywhere; }
+}
+:is(a,button,input,textarea,select,summary,[tabindex]):focus-visible {
+  outline: 3px solid #0055c9 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px white !important;
+}
+.dark :is(.text-primary,.text-brand-primary):not(.bg-primary-fixed,.bg-brand-primary-soft) { color: #a6caff; }
+.dark :is(.text-secondary,.text-brand-secondary):not(.bg-secondary-container,.bg-brand-secondary-light) { color: #78e7bd; }
+.dark :is(.text-tertiary,.text-brand-accent):not(.bg-brand-accent-soft) { color: #ffbd85; }
+.dark :is(.text-error,.text-brand-danger):not(.bg-error-container,.bg-brand-danger-soft) { color: #ffabb2; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' on, 'cv05' on, 'cv11' on;

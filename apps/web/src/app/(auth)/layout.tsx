@@ -17,9 +17,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <div className="max-w-md w-full mx-auto my-auto">{children}</div>
 
-      <div className="text-center text-xs text-on-surface-variant pb-4">
-        &copy; 2026 PT NgeBekasin Nusantara • Platform Rekber Gadget Secondhand
-      </div>
+      <footer className="text-center text-xs text-on-surface-variant pb-4">
+        NgeBekasinYuk · Jual beli gadget bekas
+      </footer>
     </div>
   );
 }

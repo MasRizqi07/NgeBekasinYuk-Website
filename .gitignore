@@ -4,6 +4,7 @@ node_modules
 .pnp.js
 
 # testing
+__pycache__/
 coverage
 test-results/
 playwright-report/

@@ -1,5 +1,7 @@
 # NgeBekasinYuk Data Model & Persistence Specification
 
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Relational Database & Migration Strategy
 
 All domain state is persisted using PostgreSQL 16+ via Prisma ORM with normalized relations, strict foreign key constraints, unique public identifiers, append-only ledgers, and targeted performance indexes.
