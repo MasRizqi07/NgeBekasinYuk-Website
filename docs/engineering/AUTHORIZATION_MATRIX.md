@@ -1,4 +1,6 @@
 # NgeBekasinYuk Server-Enforced Authorization Matrix
+
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
 ### Hardening Pass #3 Dual-Layer Verification Standards
 
 ## 1. Dual-Layer Authorization Architecture

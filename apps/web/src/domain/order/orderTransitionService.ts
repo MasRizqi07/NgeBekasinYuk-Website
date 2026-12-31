@@ -81,8 +81,16 @@ export async function executeOrderTransition(params: ExecuteOrderTransitionParam
       });
     }
 
-    return await tx.order.findUnique({
+    const updated = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
     });
+    await tx.notification.createMany({
+      data: [updated.buyerId, updated.sellerId].map(userId => ({
+        userId, type: "ORDER", title: `Pesanan ${updated.orderNumber}`,
+        message: `Status pesanan berubah menjadi ${toStatus}. Buka rincian untuk langkah berikutnya.`,
+        linkUrl: `/orders/${orderId}`,
+      })),
+    });
+    return updated;
   });
 }

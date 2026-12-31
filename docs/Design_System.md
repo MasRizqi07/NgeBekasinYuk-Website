@@ -1,5 +1,7 @@
 # Design System — NgeBekasinYuk
 
+> Spesifikasi produk · [Indeks](README.md) · [Tampilan aplikasi](GALERI.md) · [Fitur yang sudah berjalan](engineering/STATUS.md)
+
 > Design tokens, komponen, dan style guide untuk NgeBekasinYuk. Mengacu ke pendekatan **token → komponen → pattern**, dibangun di atas **Tailwind CSS + shadcn/ui**, dengan sentuhan visual **marketplace Indonesia: cerah, ramah, trustful**.
 
 ---

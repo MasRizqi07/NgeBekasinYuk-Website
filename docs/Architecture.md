@@ -1,5 +1,7 @@
 # Architecture — NgeBekasinYuk
 
+> Spesifikasi produk · [Indeks](README.md) · [Tampilan aplikasi](GALERI.md) · [Fitur yang sudah berjalan](engineering/STATUS.md)
+
 > Dokumen ini menjelaskan arsitektur sistem NgeBekasinYuk: high-level design, microservices/logical separation, data model, komunikasi antar service, infrastruktur, keamanan, dan strategi scaling.
 
 ---

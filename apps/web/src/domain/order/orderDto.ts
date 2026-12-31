@@ -7,6 +7,8 @@ import { env } from "@/lib/env";
 export const orderSelectFields = {
   id: true,
   orderNumber: true,
+  dispute: { select: { id: true } },
+  review: { select: { rating: true } },
   buyerId: true,
   sellerId: true,
   listingId: true,
@@ -131,6 +133,7 @@ export function mapOrderToDto(
   return {
     id: order.id,
     orderNumber: order.orderNumber,
+    disputeId: order.dispute?.id,
     buyerId: order.buyerId,
     sellerId: order.sellerId,
     listingId: order.listingId,
@@ -162,7 +165,7 @@ export function mapOrderToDto(
     vaNumber: isBuyerOrAdmin ? (latestPayment?.vaNumber || "") : "",
     qrString: isBuyerOrAdmin ? (latestPayment?.qrString || undefined) : undefined,
     paymentAttemptId: isBuyerOrAdmin ? latestPayment?.id : undefined,
-    reviewGiven: false,
+    reviewGiven: Boolean(order.review),
     isSimulationAllowed: env.APP_ENV !== "production" && env.DEMO_PAYMENT_PROVIDER,
 
     buyer: order.buyer

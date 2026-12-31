@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   CreditCard,
@@ -15,30 +15,21 @@ import { Order } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
+import { useToast } from "@/components/ui/Toast";
 import { formatInspectionCountdown } from "@/lib/utils";
-import { ReviewModal } from "./ReviewModal";
 
 interface OrderTimelineProps {
   order: Order;
+  viewer: string;
+  secondsRemaining: number;
+  onOpenDispute?: () => void;
 }
 
-export function OrderTimeline({ order }: OrderTimelineProps) {
+export function OrderTimeline({ order, viewer, secondsRemaining, onOpenDispute }: OrderTimelineProps) {
+  const { showToast } = useToast();
   const [resiModalOpen, setResiModalOpen] = useState(false);
   const [resiInput, setResiInput] = useState("");
   const [courierInput, setCourierInput] = useState(order.courier || "J&T Express");
-  const [reviewModalOpen, setReviewModalOpen] = useState(false);
-
-  // Live countdown timer for INSPECTING state
-  const [secondsRemaining, setSecondsRemaining] = useState(138000); // default ~38 hours
-
-  useEffect(() => {
-    if (order.status === "INSPECTING") {
-      const timer = setInterval(() => {
-        setSecondsRemaining((prev) => Math.max(0, prev - 1));
-      }, 1000);
-      return () => clearInterval(timer);
-    }
-  }, [order.status]);
 
   const stages = [
     {
@@ -110,18 +101,59 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
         }),
       });
       if (res.ok) {
+        showToast("Resi pengiriman berhasil diinput!", "success");
         window.location.reload();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.message || "Gagal menginput resi pengiriman.", "error");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      showToast("Terjadi kesalahan jaringan saat input resi.", "error");
     }
     setResiModalOpen(false);
+  };
+
+  const handleConfirmCompleted = async () => {
+    try {
+      const res = await fetch(`/api/orders/${order.id}/transition`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toStatus: "COMPLETED" }),
+      });
+      if (res.ok) {
+        window.location.reload();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.message || "Gagal melepaskan dana escrow.", "error");
+      }
+    } catch {
+      showToast("Koneksi terputus saat mencairkan dana.", "error");
+    }
+  };
+
+  const handleSimulateDelivered = async () => {
+    try {
+      const res = await fetch(`/api/orders/${order.id}/simulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SIMULATE_DELIVERED" }),
+      });
+      if (res.ok) {
+        showToast("Simulasi: Paket tiba & masa inspeksi 2x24 jam dimulai!", "success");
+        window.location.reload();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        showToast(data.message || "Simulasi paket tiba gagal.", "error");
+      }
+    } catch {
+      showToast("Koneksi terputus saat simulasi pengiriman.", "error");
+    }
   };
 
   return (
     <div className="flex flex-col gap-5">
       {/* Active State Highlight Banner */}
-      {order.status === "INSPECTING" && (
+      {order.status === "INSPECTING" && viewer === order.buyerId && (
         <div className="bg-[#FFF8EC] border border-[#FDE6BA] p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-warning text-white flex items-center justify-center shrink-0">
@@ -146,29 +178,31 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Link
-              href={`/disputes/${order.disputeId || "DSP-2026-88421"}`}
-              className="flex-1 sm:flex-none"
-            >
-              <Button variant="outline" size="sm" className="w-full text-brand-danger border-brand-danger/30 hover:bg-brand-danger-soft">
+            {order.disputeId ? (
+              <Link
+                href={`/disputes/${order.disputeId}`}
+                className="flex-1 sm:flex-none"
+              >
+                <Button variant="outline" size="sm" className="w-full text-brand-danger border-brand-danger/30 hover:bg-brand-danger-soft">
+                  Lihat Tiket Komplain
+                </Button>
+              </Link>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenDispute?.()}
+                className="flex-1 sm:flex-none text-brand-danger border-brand-danger/30 hover:bg-brand-danger-soft"
+              >
                 Ajukan Komplain
               </Button>
-            </Link>
+            )}
             <Button
               variant="success"
               size="sm"
               className="flex-1 sm:flex-none font-bold"
-              onClick={async () => {
-                const res = await fetch(`/api/orders/${order.id}/transition`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ toStatus: "COMPLETED" }),
-                });
-                if (res.ok) {
-                  setReviewModalOpen(true);
-                  window.location.reload();
-                }
-              }}
+              onClick={handleConfirmCompleted}
             >
               Konfirmasi Barang Sesuai
             </Button>
@@ -176,7 +210,7 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
         </div>
       )}
 
-      {order.status === "DISPUTED" && (
+      {order.status === "DISPUTED" && order.disputeId && (
         <div className="bg-brand-danger-soft border border-brand-danger/30 p-4 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-danger text-white flex items-center justify-center shrink-0">
@@ -187,12 +221,12 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
                 Tiket Komplain Sedang Dimediasi Admin
               </h4>
               <p className="text-xs text-text-secondary mt-0.5">
-                Kasus: {order.disputeId || "DSP-2026-88421"} • Dana Rp{" "}
+                Kasus: {order.disputeId} • Dana Rp{" "}
                 {order.itemPrice.toLocaleString("id-ID")} dibekukan sampai investigasi tuntas.
               </p>
             </div>
           </div>
-          <Link href={`/disputes/${order.disputeId || "DSP-2026-88421"}`}>
+          <Link href={`/disputes/${order.disputeId}`}>
             <Button variant="outline" size="sm" className="w-full sm:w-auto">
               Buka Ruang Mediasi
             </Button>
@@ -208,7 +242,7 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
           </span>
           <span className="text-xs font-semibold text-brand-secondary flex items-center gap-1">
             <Lock className="w-3.5 h-3.5" />
-            100% Proteksi Dana
+            Dana dalam rekening bersama
           </span>
         </div>
 
@@ -274,7 +308,7 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {order.status === "PENDING_PAYMENT" && (
+            {order.status === "PENDING_PAYMENT" && viewer === order.buyerId && (
               <Link href={`/payment/${order.id}/pending`}>
                 <Button size="sm" variant="primary">
                   Buka Halaman VA (Menunggu Bayar)
@@ -282,79 +316,54 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
               </Link>
             )}
 
-            {order.status === "FUNDED" && (
+            {order.status === "FUNDED" && viewer === order.sellerId && (
               <Button
                 size="sm"
                 variant="primary"
                 onClick={() => setResiModalOpen(true)}
               >
-                📦 Seller: Input Nomor Resi Pengiriman
+                Input Nomor Resi Pengiriman
               </Button>
             )}
 
-            {order.status === "SHIPPED" && (
+            {order.isSimulationAllowed && order.status === "SHIPPED" && (
               <Button
                 size="sm"
                 variant="accent"
-                onClick={async () => {
-                  try {
-                    const res = await fetch(`/api/orders/${order.id}/transition`, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ toStatus: "DELIVERED" }),
-                    });
-                    if (res.ok) {
-                      window.location.reload();
-                    }
-                  } catch (err) {
-                    console.error(err);
-                  }
-                }}
+                onClick={handleSimulateDelivered}
               >
                 🚚 Kurir: Simulasikan Paket Tiba (Mulai Inspeksi)
               </Button>
             )}
 
-            {order.status === "INSPECTING" && (
+            {order.status === "INSPECTING" && viewer === order.buyerId && (
               <>
                 <Button
                   size="sm"
                   variant="success"
-                  onClick={async () => {
-                    try {
-                      const res = await fetch(`/api/orders/${order.id}/transition`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ toStatus: "COMPLETED" }),
-                      });
-                      if (res.ok) {
-                        setReviewModalOpen(true);
-                        window.location.reload();
-                      }
-                    } catch (err) {
-                      console.error(err);
-                    }
-                  }}
+                  onClick={handleConfirmCompleted}
                 >
                   ✅ Konfirmasi Barang Sesuai (Cairkan Dana)
                 </Button>
-                <Link href={`/disputes/DSP-2026-88421`}>
-                  <Button size="sm" variant="destructive">
-                    ⚠️ Simulasi Ajukan Sengketa
+                {order.disputeId ? (
+                  <Link href={`/disputes/${order.disputeId}`}>
+                    <Button size="sm" variant="destructive">
+                      ⚠️ Lihat Ruang Mediasi Sengketa
+                    </Button>
+                  </Link>
+                ) : (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => onOpenDispute?.()}
+                  >
+                    ⚠️ Ajukan Sengketa
                   </Button>
-                </Link>
+                )}
               </>
             )}
 
-            {order.status === "COMPLETED" && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setReviewModalOpen(true)}
-              >
-                ⭐ Beri / Lihat Ulasan
-              </Button>
-            )}
           </div>
         </div>
       </div>
@@ -403,12 +412,6 @@ export function OrderTimeline({ order }: OrderTimelineProps) {
         </form>
       </Modal>
 
-      {/* Review Modal */}
-      <ReviewModal
-        isOpen={reviewModalOpen}
-        onClose={() => setReviewModalOpen(false)}
-        order={order}
-      />
     </div>
   );
 }

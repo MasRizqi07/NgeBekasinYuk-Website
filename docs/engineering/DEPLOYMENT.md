@@ -1,4 +1,6 @@
 # NgeBekasinYuk Production Candidate Deployment & Operations Runbook
+
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
 ### Hardening Pass #3 Production Candidate Standards
 
 ## 1. Environment Profiles & Deployment Matrix

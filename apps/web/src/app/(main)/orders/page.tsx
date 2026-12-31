@@ -20,10 +20,12 @@ import { Order, OrderStatus } from "@/types";
 import { formatRupiah, copyTextToClipboard } from "@/lib/utils";
 import { useToast } from "@/components/ui/Toast";
 import ReviewModal from "@/components/features/ReviewModal";
+import { useUserStore } from "@/stores/useUserStore";
 
 type TabFilter = "ALL" | "PENDING_PAYMENT" | "SHIPPED" | "INSPECTING" | "COMPLETED" | "DISPUTED";
 
 export default function OrdersPage() {
+  const viewer = useUserStore(s => s.user.id);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -218,7 +220,7 @@ export default function OrdersPage() {
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-16 h-16 rounded-xl bg-surface-container overflow-hidden shrink-0 relative border border-outline-variant/20">
                       <Image
-                        src={order.listing.images[0] || "/assets/products/ipad-mini-unboxing.png"}
+                        src={order.listing.images[0] || "/assets/products/no-photo.svg"}
                         alt={order.listing.title}
                         fill
                         sizes="64px"
@@ -267,7 +269,7 @@ export default function OrdersPage() {
                       </Link>
                     )}
 
-                    {order.status === "COMPLETED" && !order.reviewGiven && (
+                    {order.status === "COMPLETED" && viewer === order.buyerId && !order.reviewGiven && (
                       <button
                         onClick={() => setReviewOrder(order)}
                         className="px-4 py-2 bg-surface-container-high text-on-surface rounded-xl text-xs font-bold hover:bg-surface-container transition-colors flex items-center gap-1"
@@ -277,9 +279,9 @@ export default function OrdersPage() {
                       </button>
                     )}
 
-                    {order.status === "DISPUTED" && (
+                    {order.disputeId && (
                       <Link
-                        href={`/disputes/${order.disputeId || "DSP-2026-88421"}`}
+                        href={`/disputes/${order.disputeId}`}
                         className="px-4 py-2 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-bold hover:bg-red-100 transition-colors flex items-center gap-1"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
@@ -306,6 +308,10 @@ export default function OrdersPage() {
         <ReviewModal
           isOpen={true}
           order={reviewOrder}
+          onSubmitted={() => {
+            setOrders(previous => previous.map(row => row.id === reviewOrder.id ? { ...row, reviewGiven: true } : row));
+            showToast("Ulasan terkirim ke penjual.", "success");
+          }}
           onClose={() => setReviewOrder(null)}
         />
       )}

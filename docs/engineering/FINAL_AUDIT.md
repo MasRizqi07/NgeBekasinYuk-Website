@@ -1,5 +1,7 @@
 # NgeBekasinYuk Final Engineering Audit Report
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Executive Summary
 
 NgeBekasinYuk is an Indonesian Consumer-to-Consumer (C2C) secondhand tech marketplace featuring escrow (Rekening Bersama), buyer 2x24-hour inspection period, integrated price negotiation, seller verification, and dispute resolution.

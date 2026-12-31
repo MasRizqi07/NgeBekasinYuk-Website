@@ -1,5 +1,7 @@
 # Business Flow — NgeBekasinYuk
 
+> Spesifikasi produk · [Indeks](README.md) · [Tampilan aplikasi](GALERI.md) · [Fitur yang sudah berjalan](engineering/STATUS.md)
+
 > Dokumen ini mendefinisikan **alur bisnis end-to-end** NgeBekasinYuk: dari listing sampai dana cair, termasuk escrow lifecycle, nego, dispute, refund, dan monetization. Merupakan acuan implementasi backend (state machine) dan SOP operasional.
 
 ---

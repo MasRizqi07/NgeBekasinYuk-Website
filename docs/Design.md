@@ -1,5 +1,7 @@
 # Design (UX) — NgeBekasinYuk
 
+> Spesifikasi produk · [Indeks](README.md) · [Tampilan aplikasi](GALERI.md) · [Fitur yang sudah berjalan](engineering/STATUS.md)
+
 > Dokumen ini mendefinisikan pengalaman pengguna NgeBekasinYuk: user flow, halaman, interaksi kunci, dan state-state penting. Fokus: **UI/UX gaya Indonesia yang familiar** (mirip marketplace lokal: Tokopedia/Carousell-style), cepat diakses di mobile, dan menonjolkan **rasa aman** (escrow, badge, trust score).
 
 ---

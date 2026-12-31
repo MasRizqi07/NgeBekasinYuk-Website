@@ -1,5 +1,7 @@
 # NgeBekasinYuk Append-Only Escrow & Wallet Ledger Specification
 
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Financial Principles
 
 1. **Integer Money Model**: All monetary values are represented as non-negative safe integers in Indonesian Rupiah (IDR). Floating-point arithmetic is strictly prohibited across domain models and database schemas.

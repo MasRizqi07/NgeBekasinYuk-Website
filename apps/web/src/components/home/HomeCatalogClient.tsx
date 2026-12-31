@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   Smartphone,
   Laptop,
@@ -11,277 +10,130 @@ import {
   Gamepad2,
   Camera,
   Keyboard,
-  Flame,
-  ArrowRight,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import type { ProductListing } from "@/types";
-import { useListingStore } from "@/stores/useListingStore";
 import { EscrowBanner } from "@/components/shared/EscrowBanner";
 import { ListingCard } from "@/components/features/ListingCard";
-import { formatRupiah } from "@/lib/utils";
+import { useUserStore } from "@/stores/useUserStore";
 
-interface HomeCatalogClientProps {
+const categories = [
+  ["smartphone", "Ponsel & tablet", Smartphone],
+  ["laptop", "Laptop", Laptop],
+  ["audio", "Audio", Headphones],
+  ["pc-gaming", "PC gaming", Cpu],
+  ["console", "Konsol", Gamepad2],
+  ["camera", "Kamera", Camera],
+  ["accessories", "Aksesori", Keyboard],
+] as const;
+const tabs = [
+  ["all", "Semua"],
+  ["like_new", "Seperti baru"],
+  ["nego", "Bisa nego"],
+  ["laptop", "Laptop"],
+  ["smartphone", "Ponsel & tablet"],
+  ["favorite", "Favorit"],
+] as const;
+export function HomeCatalogClient({
+  initialListings,
+}: {
   initialListings: ProductListing[];
-}
-
-export function HomeCatalogClient({ initialListings }: HomeCatalogClientProps) {
-  const { setSelectedCategory } = useListingStore();
-  const [activeTab, setActiveTab] = useState("all");
-
-  const categories = [
-    {
-      id: "smartphone",
-      name: "Smartphone",
-      desc: "iPhone, Pixel",
-      icon: Smartphone,
-      color: "bg-primary-fixed text-brand-primary",
-    },
-    {
-      id: "laptop",
-      name: "Laptop",
-      desc: "MacBook, ROG",
-      icon: Laptop,
-      color: "bg-secondary-container/50 text-brand-secondary",
-    },
-    {
-      id: "audio",
-      name: "Audio",
-      desc: "AirPods, Sony",
-      icon: Headphones,
-      color: "bg-tertiary-fixed text-[#954500]",
-    },
-    {
-      id: "pc-gaming",
-      name: "PC Gaming",
-      desc: "RTX, Ryzen",
-      icon: Cpu,
-      color: "bg-primary-fixed-dim/40 text-brand-primary",
-    },
-    {
-      id: "console",
-      name: "Konsol",
-      desc: "PS5, Switch",
-      icon: Gamepad2,
-      color: "bg-brand-danger-soft text-brand-danger",
-    },
-    {
-      id: "camera",
-      name: "Kamera",
-      desc: "Sony, Fuji",
-      icon: Camera,
-      color: "bg-surface-subtle text-text-secondary",
-    },
-    {
-      id: "accessories",
-      name: "Aksesoris",
-      desc: "GaN, Keychron",
-      icon: Keyboard,
-      color: "bg-brand-secondary-light text-brand-secondary",
-    },
-  ];
-
-  const negoItems = initialListings.filter((item) => item.canNego);
-
-  const feedItems = initialListings.filter((item) => {
-    if (activeTab === "all") return true;
-    if (activeTab === "like_new") return item.condition === "LIKE_NEW";
-    if (activeTab === "nego") return item.canNego;
-    if (activeTab === "laptop") return item.category === "laptop";
-    if (activeTab === "smartphone") return item.category === "smartphone";
-    return true;
+}) {
+  const [tab, setTab] = useState<(typeof tabs)[number][0]>("all");
+  const favorites = useUserStore((state) => state.user.favorites);
+  const nego = initialListings.filter((item) => item.canNego);
+  const feed = initialListings.filter((item) => {
+    switch (tab) {
+      case "all":
+        return true;
+      case "like_new":
+        return item.condition === "LIKE_NEW";
+      case "nego":
+        return item.canNego;
+      case "favorite":
+        return favorites.includes(item.id);
+      default:
+        return item.category === tab;
+    }
   });
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 flex flex-col gap-6 sm:gap-10">
-      {/* 1. Hero Escrow & Protection Banner */}
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 flex flex-col gap-6 sm:gap-9">
+      <EscrowBanner variant="hero" />
       <section>
-        <EscrowBanner variant="hero" />
-      </section>
-
-      {/* 2. Popular Categories Horizontal Scroll */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-primary" />
-            <h2 className="font-extrabold text-base sm:text-lg text-on-surface">
-              Kategori Gadget Populer
-            </h2>
-          </div>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <h2 className="text-lg font-extrabold">Kategori gadget</h2>
           <Link
+            className="inline-flex items-center min-h-11 text-sm font-bold text-brand-primary hover:underline"
             href="/search"
-            className="text-xs sm:text-sm font-semibold text-brand-primary hover:underline flex items-center gap-1"
           >
-            <span>Lihat Semua</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            Lihat semua
           </Link>
         </div>
-
-        <div className="flex gap-3 overflow-x-auto no-scrollbar py-1">
-          {categories.map((cat) => {
-            const Icon = cat.icon;
-            return (
-              <Link
-                key={cat.id}
-                href={`/search?category=${cat.id}`}
-                onClick={() => setSelectedCategory(cat.id)}
-                className="group flex flex-col items-center gap-2 min-w-20.5 sm:min-w-25 p-3 rounded-2xl bg-white dark:bg-surface-subtle border border-surface-border shadow-xs hover:shadow-md hover:border-brand-primary/40 transition-all text-center shrink-0"
-              >
-                <motion.div
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center transition-transform group-hover:scale-110 ${cat.color}`}
-                >
-                  <Icon className="w-6 h-6" />
-                </motion.div>
-                <div className="flex flex-col items-center">
-                  <span className="font-bold text-xs text-on-surface truncate w-18">
-                    {cat.name}
-                  </span>
-                  <span className="text-[10px] text-text-muted truncate w-16">
-                    {cat.desc}
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 3. 'Paling Banyak Dinego' Carousel */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2.5 h-5 rounded-full bg-brand-accent" />
-            <h2 className="font-extrabold text-base sm:text-lg text-on-surface">
-              Paling Banyak Dinego 🔥
-            </h2>
-          </div>
-          <Link
-            href="/search?canNego=true"
-            className="text-xs sm:text-sm font-semibold text-brand-accent hover:underline flex items-center gap-1"
-          >
-            <span>Eksplor Penawaran</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="flex gap-4 overflow-x-auto no-scrollbar py-1">
-          {negoItems.map((item, idx) => (
-            <div
-              key={item.id}
-              className="min-w-65 max-w-65 sm:min-w-70 sm:max-w-70 shrink-0"
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 sm:gap-3">
+          {categories.map(([slug, label, Icon]) => (
+            <Link
+              key={slug}
+              href={`/search?category=${slug}`}
+              className="flex flex-col items-center justify-center rounded-xl bg-white border border-surface-border hover:border-brand-primary gap-2 py-3 px-1 text-xs sm:text-sm font-semibold text-center"
             >
-              <div className="relative group bg-white rounded-2xl border border-surface-border overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col">
-                <Link
-                  href={`/product/${item.slug}`}
-                  className="relative aspect-16/10 w-full bg-surface-subtle overflow-hidden"
-                >
-                  <Image
-                    src={item.images[0] || "/assets/products/ipad-mini-unboxing.png"}
-                    alt={item.title}
-                    fill
-                    unoptimized={(item.images[0] || "").startsWith("/api/")}
-                    sizes="(max-width: 640px) 260px, 280px"
-                    priority={idx === 0}
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1 bg-brand-secondary text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
-                    <ShieldCheck className="w-3 h-3" />
-                    <span>Rekber</span>
-                  </div>
-                  <div className="absolute bottom-2 left-2.5">
-                    <span className="bg-black/70 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
-                      {item.conditionLabel}
-                    </span>
-                  </div>
-                </Link>
-
-                <div className="p-3 flex flex-col gap-2">
-                  <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#B26A00] bg-[#FFF4E0] px-2 py-0.5 rounded-md self-start">
-                    <Flame className="w-3.5 h-3.5 text-brand-accent" />
-                    <span>Sedang Banyak Penawar</span>
-                  </div>
-
-                  <Link
-                    href={`/product/${item.slug}`}
-                    className="font-bold text-xs text-on-surface line-clamp-1 hover:text-brand-primary"
-                  >
-                    {item.title}
-                  </Link>
-
-                  <div className="flex items-baseline justify-between pt-1 border-t border-surface-border">
-                    <span className="font-extrabold text-sm text-on-surface tabular-nums">
-                      {formatRupiah(item.price)}
-                    </span>
-                    <Link
-                      href={`/product/${item.slug}`}
-                      className="text-xs font-bold text-brand-primary hover:underline"
-                    >
-                      Ajukan Nego
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
+              <Icon aria-hidden className="text-brand-primary" />
+              {label}
+            </Link>
           ))}
         </div>
       </section>
-
-      {/* 4. Escrow Assurance Ribbon */}
-      <section>
-        <EscrowBanner variant="compact" />
-      </section>
-
-      {/* 5. Curated Feed Grid */}
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="font-extrabold text-lg sm:text-xl text-on-surface">
-              Rekomendasi Gadget Bekas Teruji
-            </h2>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Semua unit lolos verifikasi nomor seri, bebas iCloud, dan dijamin Rekber.
-            </p>
+      {nego.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h2 className="text-lg font-extrabold">Harga bisa dinego</h2>
+            <Link
+              href="/search?canNego=true"
+              className="inline-flex items-center min-h-11 text-sm font-bold text-brand-primary hover:underline"
+            >
+              Lihat semua
+            </Link>
           </div>
-
-          {/* Quick Filter Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {[
-              { id: "all", label: "Semua" },
-              { id: "like_new", label: "Seperti Baru 99%" },
-              { id: "nego", label: "Bisa Nego" },
-              { id: "laptop", label: "MacBook & Laptop" },
-              { id: "smartphone", label: "Smartphone" },
-            ].map((tab) => (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
-                  activeTab === tab.id
-                    ? "bg-brand-primary text-white shadow-xs"
-                    : "bg-surface-subtle text-text-secondary hover:bg-outline-variant"
-                }`}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            {nego.slice(0, 4).map((item) => (
+              <ListingCard key={item.id} listing={item} compact />
+            ))}
+          </div>
+        </section>
+      )}
+      <EscrowBanner variant="compact" />
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <h2 className="text-xl font-extrabold">Iklan terbaru</h2>
+          <div className="flex flex-wrap gap-2">
+            {tabs.map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={tab === id}
+                onClick={() => setTab(id)}
+                className="min-h-11 rounded-xl text-sm font-semibold px-3 bg-surface-card hover:underline aria-pressed:bg-brand-primary aria-pressed:text-white aria-pressed:underline"
               >
-                {tab.label}
-              </motion.button>
+                {label}
+              </button>
             ))}
           </div>
         </div>
-
+        {!feed.length && (
+          <p role="status">
+            {tab === "favorite"
+              ? "Belum ada iklan terbaru yang kamu simpan. Tekan ikon hati untuk menandai favorit di perangkat ini."
+              : "Belum ada iklan terbaru untuk pilihan ini."}
+          </p>
+        )}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-          {feedItems.map((listing, idx) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-              priority={idx < 4}
-            />
+          {feed.map((item) => (
+            <ListingCard key={item.id} listing={item} />
           ))}
         </div>
+        <Link
+          className="self-center inline-flex items-center min-h-11 text-sm font-bold text-brand-primary hover:underline"
+          href="/search"
+        >
+          Buka seluruh katalog
+        </Link>
       </section>
     </div>
   );

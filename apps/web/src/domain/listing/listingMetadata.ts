@@ -83,17 +83,19 @@ export const CONDITION_META: Record<ListingConditionCode, ConditionDisplayMeta> 
 };
 
 export function getCategoryLabel(category: string): string {
-  return (CATEGORY_LABELS as Record<string, string>)[category] ?? "Gadget Lainnya";
+  return Object.hasOwn(CATEGORY_LABELS, category)
+    ? CATEGORY_LABELS[category as ListingCategorySlug]
+    : "Gadget Lainnya";
+}
+
+export function isListingCondition(code: string): code is ListingConditionCode {
+  return Object.hasOwn(CONDITION_META, code);
 }
 
 export function getConditionDisplay(condition: string): ConditionDisplayMeta {
-  return (
-    (CONDITION_META as Record<string, ConditionDisplayMeta>)[condition] ?? {
-      label: condition,
-      score: 90,
-      equivalentCodes: [condition as ListingConditionCode],
-    }
-  );
+  return isListingCondition(condition)
+    ? CONDITION_META[condition]
+    : { label: "Kondisi belum tersedia", score: 0, equivalentCodes: [] };
 }
 
 export function expandConditionFilter(conditionParam: string): string[] {
@@ -103,9 +105,8 @@ export function expandConditionFilter(conditionParam: string): string[] {
     .filter(Boolean);
   const expanded = new Set<string>();
   for (const code of parts) {
-    const meta = (CONDITION_META as Record<string, ConditionDisplayMeta>)[code];
-    if (meta) {
-      for (const eq of meta.equivalentCodes) {
+    if (isListingCondition(code)) {
+      for (const eq of CONDITION_META[code].equivalentCodes) {
         expanded.add(eq);
       }
     }

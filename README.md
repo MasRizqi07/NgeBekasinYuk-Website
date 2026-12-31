@@ -1,135 +1,46 @@
-# NgeBekasinYuk (Website)
-### C2C Secondhand Tech Marketplace with Escrow (Rekening Bersama)
+# NgeBekasinYuk
 
-[![Verification CI](https://github.com/MasRizqi07/NgeBekasinYuk-Website/actions/workflows/ci.yml/badge.svg)](https://github.com/MasRizqi07/NgeBekasinYuk-Website/actions)
+Marketplace gadget bekas tempat pembeli bisa membandingkan kondisi barang, menawar di chat, dan memeriksa paket sebelum melepas dana ke penjual.
 
----
+[Galeri 22 halaman](docs/GALERI.md) · [Menjalankan web](apps/web/README.md) · [Alur transaksi](docs/engineering/STATUS.md) · [Hasil QA](docs/QA.md) · [Rencana implementasi](IMPLEMENTATION_PLAN.md)
 
-## 1. Overview & Identity
+![Beranda NgeBekasinYuk dengan pencarian, kategori dan harga gadget yang bisa dinego](docs/screenshots/beranda.jpg)
 
-**NgeBekasinYuk** is a specialized C2C marketplace designed for buying and selling secondhand gadgets and technology products (smartphones, laptops, gaming consoles, audio gear, and cameras).
+> **Lingkungan demo.** Akun, barang, ulasan, saldo dan transaksi di galeri memakai data uji. Pembayaran, pengiriman dan pencairan uang memakai simulasi. Jangan melakukan transfer atau mengirim dokumen identitas.
 
-### Core Product Differentiators:
-- **Escrow / Rekening Bersama**: Buyer funds are locked securely until delivery and inspection are confirmed.
-- **Buyer 2x24-Hour Inspection Period**: A countdown timer starts when the courier delivers the package, during which the buyer tests device condition.
-- **Integrated Price Negotiation**: Interactive offer system with real-time chat.
-- **Seller Trust & Verification**: Verified seller profiles, condition grading (`LIKE_NEW`, `VERY_GOOD`, `FAIR`), and fraud notices.
-- **Server-Authoritative Seller Wallet**: Authoritative read model (`GET /api/wallet`), append-only ledger records, server-side PIN authentication, conditional concurrency locking, and payout destination integrity (canonical `bankAccountId` ownership).
-- **Tri-Party Dispute Mediation**: Dedicated dispute resolution room with real RFC 6238 TOTP admin step-up verification, AES-256-GCM encrypted secrets, single-use resource-scoped step-up grants, and atomic escrow verdicts.
-- **Database-Authoritative Session Revocation**: Database-enforced `sessionVersion` and `accountStatus` guarantees immediate privilege revocation upon password resets, role downgrades, or administrative disablement.
-- **Distributed TOTP Replay Defense**: Persistent PostgreSQL-backed RFC 6238 timestep tracking resilient across server instances and restarts.
+## Dari iklan sampai pemeriksaan paket
 
----
+| Pilih barang | Sepakati harga | Periksa pesanan |
+| :--- | :--- | :--- |
+| [![Detail kamera dan galeri kondisi](docs/screenshots/produk-ponsel.jpg)](docs/screenshots/produk.jpg) | [![Diskusi harga dengan penjual](docs/screenshots/negosiasi-ponsel.jpg)](docs/screenshots/negosiasi.jpg) | [![Waktu pemeriksaan di detail pesanan](docs/screenshots/inspeksi-ponsel.jpg)](docs/screenshots/inspeksi.jpg) |
+| Bandingkan harga dan kondisi. Simpan iklan ke favorit. | Ajukan tawaran atau beli dengan harga yang tercantum. | Periksa barang dalam 48 jam. Konfirmasi penerimaan atau laporkan masalah. |
 
-## 2. Architecture & Tech Stack
+Penjual dapat memasang iklan, mengelola persediaan dan memeriksa saldo tertahan. Jika ada sengketa, kedua pihak bisa memberi keterangan tertulis. Admin meninjau tiket dan mengesahkan putusan dengan verifikasi tambahan.
 
-```text
-Frontend Framework : Next.js 16.3.4 (App Router, React 19, TypeScript 5.x)
-Routing Guard      : Next.js Proxy convention (src/proxy.ts, zero deprecation warnings)
-Styling            : Tailwind CSS v4, Framer Motion, Lucide React
-State Management   : Zustand 5.x (Non-persistent client UI cache; hydrated from server)
-Data Persistence   : Prisma ORM 6.4.1 (PostgreSQL 16+ with forward migrations)
-Validation         : Zod schemas for all mutating endpoints, fail-closed runtime env
-Security & Auth    : Web Crypto HMAC-SHA256 Signed HttpOnly Session Cookies, Bcrypt Password & PIN,
-                     Database-Authoritative Session Revocation, AES-256-GCM Encrypted TOTP Secrets,
-                     Persistent PostgreSQL-backed TOTP Replay Defense, Single-Use Step-Up Grants,
-                     Payout Destination Integrity & Cross-Account IDOR Defense
-Test Runners       : Vitest v4.1.x (unit, integration & concurrency test suites),
-                     Playwright v1.50+ (browser & security regression E2E test suites)
-Quality Gate       : ESLint (0 errors, 0 warnings), Strict TypeScript (0 errors)
+## Menjalankan demo lokal
+
+Gunakan PowerShell, Docker Desktop dengan kontainer Linux, Node.js 22 dan pnpm 9.0.0. Jalankan dari akar repo.
+
+```powershell
+pnpm install --frozen-lockfile
+./scripts/qa.ps1 setup
+./scripts/qa.ps1 seed
+./scripts/qa.ps1 build
+./scripts/qa.ps1 start
 ```
 
----
+Buka [localhost:3327](http://localhost:3327). Untuk mencoba akun baru, pilih **Daftar**. Lihat [panduan pengujian](apps/web/README.md) sebelum menjalankan seed ulang karena perintah itu menghapus data demo sebelumnya.
 
-## 3. Getting Started (Local Development)
+## Susunan proyek
 
-### Prerequisites:
-- Node.js >= 20.x
-- pnpm >= 9.x
-- PostgreSQL 16+ (Docker or local instance)
+| Bagian | Lokasi | Tanggung jawab |
+| --- | --- | --- |
+| Next.js 16.4.6 dan React 19 | [App Router](apps/web/src/app) | 22 halaman serta 32 berkas route API |
+| Transaksi | [Domain](apps/web/src/domain) | Reservasi, tawaran, perhitungan rupiah, escrow dan sengketa |
+| PostgreSQL 16 | [Skema Prisma](apps/web/prisma/schema.prisma) · [Migrasi](apps/web/prisma/migrations) | Status pesanan, buku besar, ulasan dan notifikasi |
+| Tampilan | [Komponen](apps/web/src/components) · [Tema](apps/web/src/app/globals.css) | Inter lokal, tema terang dan gelap, navigasi ponsel |
+| Verifikasi | [Tes](apps/web/test) · [Workflow CI](.github/workflows/ci.yml) | Vitest, Playwright dan pemeriksaan perubahan |
 
-### Step-by-Step Setup:
+## Dokumentasi
 
-1. **Clone and Install Dependencies**:
-   ```bash
-   pnpm install --frozen-lockfile
-   ```
-
-2. **Setup Environment Variables**:
-   Copy `.env.example` to `.env` and `apps/web/.env`:
-   ```bash
-   cp apps/web/.env.example apps/web/.env
-   ```
-
-3. **Deploy Migrations & Generate Prisma Client**:
-   ```bash
-   pnpm --filter web exec prisma migrate deploy
-   pnpm --filter web run prisma:generate
-   ```
-
-4. **Seed Deterministic Data**:
-   ```bash
-   pnpm --filter web run db:seed
-   ```
-
-5. **Start Development Server**:
-   ```bash
-   pnpm --filter web dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## 4. Demo Accounts & Credentials
-
-The seed script creates deterministic development test fixtures:
-
-| Role | Email | Password | Transaction PIN | 2FA / TOTP | Purpose |
-|---|---|---|---|---|---|
-| **Buyer** | `buyer@ngebekasinyuk.id` | `Password123!` | `123456` | N/A | Browse, negotiate, checkout, inspect unit, confirm receipt, or dispute |
-| **Seller** | `seller@ngebekasinyuk.id` | `Password123!` | `123456` | N/A | List products, accept offers, ship orders, withdraw wallet balance |
-| **Admin** | `admin@ngebekasinyuk.id` | `AdminSecret2026!` | N/A | RFC 6238 TOTP (`JBSWY3DPEHPK3PXP`) | Access `/admin/dashboard`, review disputes, execute escrow verdicts |
-| **Admin (Sarah)** | `admin.sarah@ngebekasinyuk.id` | `AdminSecret2026!` | N/A | RFC 6238 TOTP (`JBSWY3DPEHPK3PXP`) | Secondary admin fixture for independent verdict testing |
-
----
-
-## 5. Verification Commands
-
-Run the full suite of verification commands:
-
-```bash
-# 1. Code Quality & Strict Linting (0 errors, 0 warnings)
-pnpm run lint
-
-# 2. Strict TypeScript Typecheck (0 errors)
-pnpm --filter web run typecheck
-
-# 3. Unit, Integration & Concurrency Test Suite
-pnpm --filter web run test
-
-# 4. Production App Router Build
-pnpm --filter web run build
-
-# 5. Playwright Browser E2E Test Suite
-pnpm --filter web run test:e2e
-```
-
----
-
-## 6. Engineering Documentation
-
-For module status and staging operational validation, see:
-- [`STATUS.md`](docs/engineering/STATUS.md) - Architecture status matrix
-- [`STAGING_CHECKLIST.md`](docs/engineering/STAGING_CHECKLIST.md) - Staging verification checklist
-
-Detailed technical documentation:
-- [`HARDENING_PASS_2.md`](docs/engineering/HARDENING_PASS_2.md) - Hardening Pass #2 forensic audit report & gate evidence
-- [`ARCHITECTURE.md`](docs/engineering/ARCHITECTURE.md) - System architecture and server authority boundaries
-- [`DATA_MODEL.md`](docs/engineering/DATA_MODEL.md) - Normalized relational schema, indexes, and constraints
-- [`ORDER_STATE_MACHINE.md`](docs/engineering/ORDER_STATE_MACHINE.md) - Formal order lifecycle matrix and invariants
-- [`ESCROW_LEDGER.md`](docs/engineering/ESCROW_LEDGER.md) - Append-only escrow & wallet ledger with paired financial records
-- [`AUTHORIZATION_MATRIX.md`](docs/engineering/AUTHORIZATION_MATRIX.md) - Server-enforced RBAC, signed middleware verification, and resource ownership
-- [`SECURITY.md`](docs/engineering/SECURITY.md) - Application security audit, RFC 6238 TOTP step-up, and OWASP defenses
-- [`TEST_STRATEGY.md`](docs/engineering/TEST_STRATEGY.md) - Test suites, concurrency testing, and Playwright E2E execution
-- [`DEPLOYMENT.md`](docs/engineering/DEPLOYMENT.md) - PostgreSQL migration strategy, Docker staging, and production runbook
-- [`FINAL_AUDIT.md`](docs/engineering/FINAL_AUDIT.md) - Complete forensic audit and release readiness assessment
+[Indeks teknis dan arsip](docs/README.md) membedakan spesifikasi awal, perilaku saat ini dan bukti historis. Lihat [batas rilis](docs/engineering/STATUS.md#sebelum-rilis-publik) untuk layanan eksternal yang masih perlu diuji.

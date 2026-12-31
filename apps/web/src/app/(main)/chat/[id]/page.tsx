@@ -268,7 +268,8 @@ export default function ChatDetailPage({
   }, [loadInitialConversation, pollOnce]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const thread = messagesEndRef.current?.parentElement;
+    if (thread) thread.scrollTop = thread.scrollHeight;
   }, [convo?.messages.length]);
 
   const offersById = useMemo(() => {
@@ -542,13 +543,13 @@ export default function ChatDetailPage({
     convo.listing.images[0] || "/assets/products/ipad-mini-unboxing.png";
 
   return (
-    <div className="max-w-3xl mx-auto px-2 sm:px-4 pt-3 pb-24 sm:pb-6 flex flex-col h-[calc(100vh-80px)]">
+    <div className="w-full min-w-0 max-w-3xl mx-auto px-2 sm:px-4 pt-3 pb-4 sm:pb-6 flex flex-col h-[calc(100dvh-14rem)] sm:h-[calc(100dvh-8rem)] min-h-[30rem]">
       {/* Header Counterpart Info */}
       <div className="bg-white p-3 sm:p-4 rounded-t-2xl border border-surface-border flex items-center justify-between gap-3 shrink-0 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/chat"
-            className="w-8 h-8 rounded-xl bg-surface-subtle hover:bg-outline-variant flex items-center justify-center text-text-secondary shrink-0"
+            className="size-11 rounded-xl bg-surface-subtle hover:bg-outline-variant flex items-center justify-center text-text-secondary shrink-0"
             aria-label="Kembali ke inbox"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -584,7 +585,7 @@ export default function ChatDetailPage({
       <div className="bg-surface-subtle border-x border-b border-surface-border p-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <Link
           href={`/product/${convo.listing.slug}`}
-          className="flex items-center gap-2.5 min-w-0 flex-1 group"
+          className="flex items-center gap-2.5 min-w-0 basis-52 grow group"
         >
           <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white shrink-0 border border-surface-border">
             <Image
@@ -613,7 +614,7 @@ export default function ChatDetailPage({
           </div>
         </Link>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 [&>button]:whitespace-normal [&>button]:h-auto [&>button]:min-h-11">
           {isBuyer && convo.listing.canNego && (
             <Button
               type="button"
@@ -745,13 +746,14 @@ export default function ChatDetailPage({
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Tulis pesan ke penjual/pembeli..."
           aria-label="Tulis pesan chat"
-          className="flex-1 h-11 px-4 rounded-xl bg-surface-subtle text-xs sm:text-sm text-on-surface border border-transparent focus:border-brand-primary focus:bg-white outline-none"
+          className="min-w-0 flex-1 h-11 px-4 rounded-xl bg-surface-subtle text-base text-on-surface border border-transparent focus:border-brand-primary focus:bg-white outline-none"
         />
         <Button
           type="submit"
           variant="primary"
           size="md"
           disabled={!inputText.trim() || isSendingMsg}
+          aria-label="Kirim"
           className="h-11 px-4 font-bold gap-1.5 shrink-0"
         >
           <Send className="w-4 h-4" />

@@ -268,19 +268,11 @@ export class DemoPaymentProvider implements PaymentProvider {
         });
       }
 
-      // 4. Update seller's held balance
-      const sellerWallet = await tx.wallet.findUnique({
+      await tx.wallet.upsert({
         where: { userId: order.sellerId },
+        create: { userId: order.sellerId, heldBalance: order.itemPrice },
+        update: { heldBalance: { increment: order.itemPrice } },
       });
-
-      if (sellerWallet) {
-        await tx.wallet.update({
-          where: { id: sellerWallet.id },
-          data: {
-            heldBalance: sellerWallet.heldBalance + order.itemPrice,
-          },
-        });
-      }
 
       // 5. Audit Log
       await tx.auditLog.create({

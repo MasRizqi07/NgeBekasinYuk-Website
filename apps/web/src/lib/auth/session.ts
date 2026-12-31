@@ -21,6 +21,12 @@ export interface SessionPayload extends SessionUser {
 }
 
 const COOKIE_NAME = env.SESSION_COOKIE_NAME;
+// WebKit on Windows omits Secure cookies on the HTTP loopback QA server.
+const localHttpTest =
+  env.APP_ENV === "test" &&
+  env.NEXT_PUBLIC_APP_URL === "http://localhost:3327" &&
+  process.env.QA_LOCAL_HTTP === "1";
+const secureCookie = env.NODE_ENV === "production" && !localHttpTest;
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 /**
@@ -118,7 +124,7 @@ export async function setSessionCookieOnResponse(
   const token = await signSession(user);
   response.cookies.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: env.NODE_ENV === "production",
+    secure: secureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
@@ -133,7 +139,7 @@ export async function setServerSessionCookie(user: SessionUser): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: env.NODE_ENV === "production",
+    secure: secureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_SECONDS,

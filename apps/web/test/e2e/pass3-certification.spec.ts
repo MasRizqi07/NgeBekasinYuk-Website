@@ -49,6 +49,8 @@ test.describe("Hardening Pass #3 Final Certification E2E Suites", () => {
         decidedAt: null,
       },
     });
+    await prisma.order.update({where:{id:"ord-disputed-3"},data:{status:"DISPUTED"}});
+    await prisma.wallet.update({where:{userId:"usr-seller-dimas"},data:{heldBalance:17_300_000}});
     await prisma.escrowAccount.updateMany({
       where: { order: { dispute: { id: "DSP-2026-88421" } } },
       data: {

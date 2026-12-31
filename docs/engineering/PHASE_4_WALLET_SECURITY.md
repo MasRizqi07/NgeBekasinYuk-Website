@@ -1,4 +1,6 @@
 # NgeBekasinYuk Server-Authoritative Wallet Security & Payout Architecture Specification
+
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
 ### Phase 4 & Phase 4B Hardening Standards
 
 ---

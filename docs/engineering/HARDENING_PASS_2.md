@@ -1,5 +1,7 @@
 # Hardening Pass #2: Engineering Audit & Production Candidate Report
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 ## 1. Executive Summary
 
 Hardening Pass #2 was executed on `MasRizqi07/NgeBekasinYuk-Website` to eliminate the remaining architectural and security vulnerabilities identified during the independent second-pass audit. 

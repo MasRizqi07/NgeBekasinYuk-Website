@@ -70,7 +70,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     // 2. Visit Product Detail Page (PDP)
     await page.goto("/product/ipad-air-5-64gb-wifi-starlight");
     await expect(page.getByText(/iPad Air 5/i).first()).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/100% Proteksi Rekber Escrow/i).first()).toBeVisible();
+    await expect(page.getByText(/Cara kerja rekber/i).first()).toBeVisible();
 
     // 3. Navigate to Checkout via Beli Sekarang button
     await page.click('button:has-text("Beli Sekarang")');
@@ -96,7 +96,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     expect(dbListingReserved.status).toBe("RESERVED");
 
     // 5. Trigger Real Payment Webhook Simulation (POST /api/payment/simulate-webhook)
-    await page.click('button:has-text("⚡ Simulasi Bayar Sekarang")');
+    await page.getByRole("button", { name: "Simulasi Bayar Sekarang" }).click();
     await page.waitForURL(new RegExp(`/orders/${orderId}`), { timeout: 15_000 });
     await expect(page.getByText(/Rincian Pengiriman & Rekber/i).first()).toBeVisible({ timeout: 10_000 });
 
@@ -172,6 +172,24 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     });
     expect(sellerLedger).not.toBeNull();
     expect(sellerLedger?.amount).toBe(dbOrderCompleted?.itemPrice);
+
+    const dialog = page.getByRole("dialog", { name: "Beri Ulasan Gadget" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Kirim ulasan" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Beri Ulasan Gadget" }).click();
+    await dialog.getByRole("button", { name: "4 bintang" }).click();
+    await dialog.getByLabel("Kemasan rapi").check();
+    await dialog.getByLabel("Catatan untuk penjual", { exact: false }).fill("Ulasan uji otomatis");
+    await dialog.getByRole("button", { name: "Kirim ulasan" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await prisma.orderReview.findUnique({ where: { orderId } })).toMatchObject({
+      rating: 4, tags: ["Kemasan rapi"], comment: "Ulasan uji otomatis",
+    });
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Belanja Gadget Lainnya" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Beri Ulasan Gadget" })).toHaveCount(0);
   });
 
   test("negative: tampered price or injected buyerId in order creation is rejected and never reaches DB", async ({
@@ -189,7 +207,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     const countBaseline = await prisma.order.count();
 
     // 2. Malicious request attempting to tamper with prices (itemPrice & totalAmount)
-    const priceTamperRes = await request.post("http://localhost:3000/api/orders", {
+    const priceTamperRes = await request.post("/api/orders", {
       headers: {
         Cookie: `ngebekasinyuk_session=${buyerToken}`,
         "Content-Type": "application/json",
@@ -215,7 +233,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     expect(countAfterPriceTamper).toBe(countBaseline);
 
     // 3. Malicious request carrying valid fields but injecting another user's buyerId
-    const buyerIdTamperRes = await request.post("http://localhost:3000/api/orders", {
+    const buyerIdTamperRes = await request.post("/api/orders", {
       headers: {
         Cookie: `ngebekasinyuk_session=${buyerToken}`,
         "Content-Type": "application/json",
@@ -281,7 +299,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     const testOrder = fundedOrder;
 
     // 1. Buyer attempts '1. Simulasi Kirim Resi' (toStatus: SHIPPED)
-    const shipRes = await request.post(`http://localhost:3000/api/orders/${testOrder!.id}/transition`, {
+    const shipRes = await request.post(`/api/orders/${testOrder!.id}/transition`, {
       headers: {
         Cookie: `ngebekasinyuk_session=${buyerToken}`,
         "Content-Type": "application/json",
@@ -297,7 +315,7 @@ test.describe("Buyer Authoritative Order Flow (Real PostgreSQL)", () => {
     expect(shipRes.status()).toBe(422);
 
     // 2. Buyer attempts '2. Simulasi Paket Tiba' (toStatus: INSPECTING)
-    const inspectRes = await request.post(`http://localhost:3000/api/orders/${testOrder!.id}/transition`, {
+    const inspectRes = await request.post(`/api/orders/${testOrder!.id}/transition`, {
       headers: {
         Cookie: `ngebekasinyuk_session=${buyerToken}`,
         "Content-Type": "application/json",

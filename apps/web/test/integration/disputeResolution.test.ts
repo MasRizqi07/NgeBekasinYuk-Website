@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { prisma } from "@/server/db/prisma";
 import bcrypt from "bcryptjs";
-import { DisputeService, DisputeDomainError } from "@/domain/dispute/DisputeService";
+import {
+  DisputeService,
+  DisputeDomainError,
+} from "@/domain/dispute/DisputeService";
 
 describe("Dispute Resolution Integration Test", () => {
   let buyerId: string;
@@ -91,6 +94,62 @@ describe("Dispute Resolution Integration Test", () => {
     escrowId = order.escrowAccount!.id;
   });
 
+  it("rejects seller claims and freezes once under concurrent buyer submissions", async () => {
+    const payload = {
+      orderId,
+      buyerId,
+      reason: "ITEM_DEFECT",
+      description: "Masalah layar",
+    };
+    await expect(
+      DisputeService.openDispute({ ...payload, buyerId: sellerId }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN_NOT_BUYER" });
+    const attempts = await Promise.allSettled([
+      DisputeService.openDispute(payload),
+      DisputeService.openDispute(payload),
+    ]);
+    expect(attempts.filter((item) => item.status === "fulfilled")).toHaveLength(
+      1,
+    );
+    expect(
+      await prisma.orderStatusHistory.count({
+        where: { orderId, toStatus: "DISPUTED" },
+      }),
+    ).toBe(1);
+  });
+
+  it("rolls back the verdict and escrow claim if the hold cannot be reconciled", async () => {
+    const dispute = await DisputeService.openDispute({
+      orderId,
+      buyerId,
+      reason: "ITEM_DEFECT",
+      description: "Kerusakan",
+    });
+    await prisma.wallet.update({
+      where: { userId: sellerId },
+      data: { heldBalance: 0 },
+    });
+    await expect(
+      DisputeService.resolveDispute({
+        disputeId: dispute.id,
+        adminId,
+        verdict: "REFUND_BUYER",
+        adminNotes: "Pengembalian penuh",
+      }),
+    ).rejects.toMatchObject({ code: "HOLD_MISSING" });
+    expect(
+      await prisma.dispute.findUnique({ where: { id: dispute.id } }),
+    ).toMatchObject({ status: "OPEN", decidedAt: null, verdict: null });
+    expect(
+      await prisma.escrowAccount.findUnique({ where: { id: escrowId } }),
+    ).toMatchObject({ status: "FROZEN_DISPUTE", isRefunded: false });
+    expect(
+      await prisma.escrowLedgerEntry.count({
+        where: { escrowAccountId: escrowId },
+      }),
+    ).toBe(0);
+  });
+
   it("buyer opens dispute -> freezes escrow account and transitions order to DISPUTED", async () => {
     const dispute = await DisputeService.openDispute({
       orderId,
@@ -133,14 +192,17 @@ describe("Dispute Resolution Integration Test", () => {
       disputeId: dispute.id,
       adminId,
       verdict: "REFUND_BUYER",
-      adminNotes: "Bukti unboxing membuktikan unit berbeda serial number. Refund 100% disetujui.",
+      adminNotes:
+        "Bukti unboxing membuktikan unit berbeda serial number. Refund 100% disetujui.",
     });
 
     expect(verdictRes.success).toBe(true);
     expect(verdictRes.status).toBe("RESOLVED_BUYER");
 
     // Verify escrow refunded in DB
-    const escrow = await prisma.escrowAccount.findUnique({ where: { id: escrowId } });
+    const escrow = await prisma.escrowAccount.findUnique({
+      where: { id: escrowId },
+    });
     expect(escrow?.isRefunded).toBe(true);
     expect(escrow?.status).toBe("REFUNDED");
 
@@ -149,7 +211,9 @@ describe("Dispute Resolution Integration Test", () => {
     expect(order?.status).toBe("REFUNDED");
 
     // Verify seller held balance cleared
-    const sellerWallet = await prisma.wallet.findUnique({ where: { userId: sellerId } });
+    const sellerWallet = await prisma.wallet.findUnique({
+      where: { userId: sellerId },
+    });
     expect(sellerWallet?.heldBalance).toBe(0);
 
     // Verify cannot resolve dispute again (idempotent / terminal)
@@ -159,7 +223,7 @@ describe("Dispute Resolution Integration Test", () => {
         adminId,
         verdict: "RELEASE_SELLER",
         adminNotes: "Try reversing verdict",
-      })
+      }),
     ).rejects.toThrow(DisputeDomainError);
   });
 
@@ -175,19 +239,24 @@ describe("Dispute Resolution Integration Test", () => {
       disputeId: dispute.id,
       adminId,
       verdict: "RELEASE_SELLER",
-      adminNotes: "Klaim pembeli tidak terbukti, unit original iBox terverifikasi. Dana diteruskan ke penjual.",
+      adminNotes:
+        "Klaim pembeli tidak terbukti, unit original iBox terverifikasi. Dana diteruskan ke penjual.",
     });
 
     expect(verdictRes.success).toBe(true);
     expect(verdictRes.status).toBe("RESOLVED_SELLER");
 
     // Verify escrow released
-    const escrow = await prisma.escrowAccount.findUnique({ where: { id: escrowId } });
+    const escrow = await prisma.escrowAccount.findUnique({
+      where: { id: escrowId },
+    });
     expect(escrow?.isReleased).toBe(true);
     expect(escrow?.status).toBe("RELEASED");
 
     // Verify seller wallet credited
-    const sellerWallet = await prisma.wallet.findUnique({ where: { userId: sellerId } });
+    const sellerWallet = await prisma.wallet.findUnique({
+      where: { userId: sellerId },
+    });
     expect(sellerWallet?.activeBalance).toBe(9800000);
     expect(sellerWallet?.heldBalance).toBe(0);
 

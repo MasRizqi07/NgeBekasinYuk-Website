@@ -1,5 +1,7 @@
 # Engineering Retraction & Security Hardening Report: Phase 3.6
 
+> Catatan historis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
+
 **Document Version:** 1.0.0  
 **Status:** RETRACTED & REMEDIATED  
 **Related Commits:** `0b1d8e6` (prior), `efc0440` (remediation), `e57a887` (wallet authority)  

@@ -118,6 +118,7 @@ describe("Financial Concurrency & Mutation Atomicity Tests (PostgreSQL)", () => 
       include: { escrowAccount: true },
     });
 
+    await prisma.wallet.update({ where: { userId: sellerId }, data: { heldBalance: { increment: price } } });
     return order;
   }
 

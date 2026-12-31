@@ -56,41 +56,66 @@ export class DisputeService {
     if (order.buyerId !== buyerId) {
       throw new DisputeDomainError(
         "FORBIDDEN_NOT_BUYER",
-        "Hanya pembeli pemilik order yang berhak membuka komplain sengketa"
+        "Hanya pembeli pemilik order yang berhak membuka komplain sengketa",
       );
     }
 
     if (order.status !== "INSPECTING") {
       throw new DisputeDomainError(
         "INVALID_STATUS",
-        `Sengketa hanya dapat diajukan saat status masa uji (INSPECTING). Status saat ini: ${order.status}`
+        `Sengketa hanya dapat diajukan saat status masa uji (INSPECTING). Status saat ini: ${order.status}`,
       );
     }
 
     if (order.inspectionExpiresAt && new Date() > order.inspectionExpiresAt) {
       throw new DisputeDomainError(
         "INSPECTION_EXPIRED",
-        "Masa uji 2x24 jam telah berakhir. Sengketa tidak dapat diajukan secara otomatis."
+        "Masa uji 2x24 jam telah berakhir. Sengketa tidak dapat diajukan secara otomatis.",
       );
     }
 
     if (order.dispute) {
       throw new DisputeDomainError(
         "DISPUTE_ALREADY_EXISTS",
-        "Sengketa untuk pesanan ini sudah pernah dibuka"
+        "Sengketa untuk pesanan ini sudah pernah dibuka",
       );
     }
 
     const disputeNumber = generateDisputeNumber();
 
     return await prisma.$transaction(async (tx) => {
-      // 1. Update Order status to DISPUTED
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          status: "DISPUTED",
+      // Match the ledger lock order so release and dispute cannot both win.
+      const frozen = await tx.escrowAccount.updateMany({
+        where: {
+          orderId,
+          status: { in: ["HELD", "FUNDED"] },
+          isReleased: false,
+          isRefunded: false,
         },
+        data: { status: "FROZEN_DISPUTE" },
       });
+      if (!frozen.count)
+        throw new DisputeDomainError(
+          "ESCROW_UNAVAILABLE",
+          "Dana tidak tersedia untuk dibekukan.",
+        );
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: orderId,
+          buyerId,
+          status: "INSPECTING",
+          OR: [
+            { inspectionExpiresAt: null },
+            { inspectionExpiresAt: { gt: new Date() } },
+          ],
+        },
+        data: { status: "DISPUTED" },
+      });
+      if (!claimed.count)
+        throw new DisputeDomainError(
+          "INVALID_STATUS",
+          "Masa uji sudah berakhir atau status pesanan berubah.",
+        );
 
       await tx.orderStatusHistory.create({
         data: {
@@ -103,17 +128,6 @@ export class DisputeService {
         },
       });
 
-      // 2. Freeze Escrow Account
-      if (order.escrowAccount) {
-        await tx.escrowAccount.update({
-          where: { id: order.escrowAccount.id },
-          data: {
-            status: "FROZEN_DISPUTE",
-          },
-        });
-      }
-
-      // 3. Create Dispute record with evidences & initial chat message
       const dispute = await tx.dispute.create({
         data: {
           disputeNumber,
@@ -168,7 +182,8 @@ export class DisputeService {
    * Atomically executes financial resolution (release or refund) and commits decision.
    */
   static async resolveDispute(params: ResolveDisputeParams) {
-    const { disputeId, adminId, verdict, adminNotes, customIdempotencyKey } = params;
+    const { disputeId, adminId, verdict, adminNotes, customIdempotencyKey } =
+      params;
 
     const dispute = await prisma.dispute.findFirst({
       where: {
@@ -184,13 +199,20 @@ export class DisputeService {
     });
 
     if (!dispute) {
-      throw new DisputeDomainError("DISPUTE_NOT_FOUND", "Sengketa tidak ditemukan");
+      throw new DisputeDomainError(
+        "DISPUTE_NOT_FOUND",
+        "Sengketa tidak ditemukan",
+      );
     }
 
-    if (dispute.status === "RESOLVED_BUYER" || dispute.status === "RESOLVED_SELLER" || dispute.status === "CLOSED") {
+    if (
+      dispute.status === "RESOLVED_BUYER" ||
+      dispute.status === "RESOLVED_SELLER" ||
+      dispute.status === "CLOSED"
+    ) {
       throw new DisputeDomainError(
         "DISPUTE_ALREADY_RESOLVED",
-        `Sengketa ini telah diputuskan sebelumnya dengan status: ${dispute.status}`
+        `Sengketa ini telah diputuskan sebelumnya dengan status: ${dispute.status}`,
       );
     }
 
@@ -201,60 +223,70 @@ export class DisputeService {
     const newDisputeStatus =
       verdict === "RELEASE_SELLER" ? "RESOLVED_SELLER" : "RESOLVED_BUYER";
 
-    // 1. Update dispute status and record decision
-    await prisma.dispute.update({
-      where: { id: dispute.id },
-      data: {
-        status: newDisputeStatus,
-        verdict,
-        adminNotes,
-        decidedByAdminId: adminId,
-        decidedAt: new Date(),
-      },
-    });
-
-    // 2. Execute authoritative financial transaction based on verdict
-    if (verdict === "RELEASE_SELLER") {
-      await EscrowLedgerService.releaseEscrow({
-        orderId: dispute.orderId,
-        actorId: adminId,
-        actorRole: "ADMIN",
-        overrideDispute: true,
-        customIdempotencyKey: `VERDICT-REL-${idempotencyKey}`,
-      });
-    } else {
-      await EscrowLedgerService.refundEscrow({
-        orderId: dispute.orderId,
-        actorId: adminId,
-        actorRole: "ADMIN",
-        reason: `Putusan admin sengketa #${dispute.disputeNumber}: ${adminNotes}`,
-        customIdempotencyKey: `VERDICT-REF-${idempotencyKey}`,
-      });
-    }
-
-    // 3. Append admin security audit log
-    await prisma.auditLog.create({
-      data: {
-        userId: adminId,
-        action: "ADMIN_VERDICT",
-        targetType: "Dispute",
-        targetId: dispute.id,
-        details: JSON.stringify({
-          disputeNumber: dispute.disputeNumber,
+    return prisma.$transaction(async (tx) => {
+      const claim = await tx.dispute.updateMany({
+        where: { id: dispute.id, status: dispute.status, decidedAt: null },
+        data: {
+          status: newDisputeStatus,
           verdict,
           adminNotes,
-          idempotencyKey,
-        }),
-      },
-    });
+          decidedByAdminId: adminId,
+          decidedAt: new Date(),
+        },
+      });
 
-    return {
-      success: true,
-      disputeId: dispute.id,
-      disputeNumber: dispute.disputeNumber,
-      verdict,
-      status: newDisputeStatus,
-      idempotencyKey,
-    };
+      if (!claim.count)
+        throw new DisputeDomainError(
+          "DISPUTE_ALREADY_RESOLVED",
+          "Status sengketa berubah. Muat ulang antrean.",
+        );
+      if (verdict === "RELEASE_SELLER") {
+        await EscrowLedgerService.releaseEscrow(
+          {
+            orderId: dispute.orderId,
+            actorId: adminId,
+            actorRole: "ADMIN",
+            overrideDispute: true,
+            customIdempotencyKey: `VERDICT-REL-${idempotencyKey}`,
+          },
+          tx,
+        );
+      } else {
+        await EscrowLedgerService.refundEscrow(
+          {
+            orderId: dispute.orderId,
+            actorId: adminId,
+            actorRole: "ADMIN",
+            reason: `Putusan admin sengketa #${dispute.disputeNumber}: ${adminNotes}`,
+            customIdempotencyKey: `VERDICT-REF-${idempotencyKey}`,
+          },
+          tx,
+        );
+      }
+
+      await tx.auditLog.create({
+        data: {
+          userId: adminId,
+          action: "ADMIN_VERDICT",
+          targetType: "Dispute",
+          targetId: dispute.id,
+          details: JSON.stringify({
+            disputeNumber: dispute.disputeNumber,
+            verdict,
+            adminNotes,
+            idempotencyKey,
+          }),
+        },
+      });
+
+      return {
+        success: true,
+        disputeId: dispute.id,
+        disputeNumber: dispute.disputeNumber,
+        verdict,
+        status: newDisputeStatus,
+        idempotencyKey,
+      };
+    });
   }
 }

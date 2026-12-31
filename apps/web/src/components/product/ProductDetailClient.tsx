@@ -38,10 +38,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
   const { user, toggleFavorite } = useUserStore();
 
   const isFavorite = user.favorites.includes(listing.id);
-  const images =
-    listing.images.length > 0
-      ? listing.images
-      : ["/assets/products/ipad-mini-unboxing.png"];
+  const images = listing.images;
   const isAvailable = listing.status === "ACTIVE";
 
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
@@ -54,18 +51,27 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
     let active = true;
     fetch("/api/auth/session", { cache: "no-store" })
       .then((res) => res.json().catch(() => null))
-      .then((json: { authenticated?: boolean; user?: { id?: string } | null } | null) => {
-        if (active && json?.authenticated && json.user?.id) {
-          setSessionUserId(json.user.id);
-        }
-      })
+      .then(
+        (
+          json: {
+            authenticated?: boolean;
+            user?: { id?: string } | null;
+          } | null,
+        ) => {
+          if (active && json?.authenticated && json.user?.id) {
+            setSessionUserId(json.user.id);
+          }
+        },
+      )
       .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const isOwnListing = Boolean(sessionUserId && sessionUserId === listing.sellerId);
+  const isOwnListing = Boolean(
+    sessionUserId && sessionUserId === listing.sellerId,
+  );
 
   const openOrCreateConversation = async (): Promise<string | null> => {
     setIsChatLoading(true);
@@ -78,7 +84,9 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
 
       if (res.status === 401) {
         showToast("Silakan login terlebih dahulu untuk memulai chat.", "info");
-        router.push(`/login?next=${encodeURIComponent(`/product/${listing.slug}`)}`);
+        router.push(
+          `/login?next=${encodeURIComponent(`/product/${listing.slug}`)}`,
+        );
         return null;
       }
 
@@ -91,7 +99,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
       if (!res.ok || !json?.id) {
         showToast(
           json?.detail || json?.message || "Tidak dapat membuka obrolan.",
-          "error"
+          "error",
         );
         return null;
       }
@@ -144,7 +152,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
       if (!res.ok) {
         showToast(
           json?.detail || json?.message || "Gagal mengajukan penawaran harga.",
-          "error"
+          "error",
         );
         return;
       }
@@ -152,7 +160,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
       setNegoModalOpen(false);
       showToast(
         `Tawaran ${formatRupiah(negoPrice)} berhasil dikirim ke penjual!`,
-        "success"
+        "success",
       );
       router.push(`/chat/${convoId}`);
     } catch {
@@ -165,7 +173,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
   const activeImage = images[activePhotoIdx] || images[0];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 flex flex-col gap-6 pb-28 sm:pb-12">
+    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-8 flex flex-col gap-6 pb-28 wrap-anywhere">
       {/* Top Breadcrumb & Actions */}
       <div className="flex items-center justify-between">
         <button
@@ -178,18 +186,24 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => {
-              copyTextToClipboard(window.location.href);
-              showToast("Link produk berhasil disalin!", "info");
+            onClick={async () => {
+              const copied = await copyTextToClipboard(window.location.href);
+              showToast(
+                copied
+                  ? "Tautan produk disalin."
+                  : "Salin alamat dari browser untuk berbagi.",
+                copied ? "info" : "error",
+              );
             }}
-            className="w-9 h-9 rounded-xl border border-surface-border bg-white flex items-center justify-center text-text-muted hover:text-on-surface hover:bg-surface-subtle"
+            className="size-11 rounded-xl border border-surface-border bg-white flex items-center justify-center text-text-muted hover:text-on-surface hover:bg-surface-subtle"
             title="Bagikan"
           >
             <Share2 className="w-4 h-4" />
           </button>
           <button
             onClick={() => toggleFavorite(listing.id)}
-            className="w-9 h-9 rounded-xl border border-surface-border bg-white flex items-center justify-center text-text-muted hover:text-brand-danger hover:bg-surface-subtle"
+            aria-pressed={isFavorite}
+            className="size-11 rounded-xl border border-surface-border bg-white flex items-center justify-center text-text-muted hover:text-brand-danger hover:bg-surface-subtle"
             title="Simpan Favorit"
           >
             <Heart
@@ -205,8 +219,8 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
         <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 flex items-center gap-3 text-xs sm:text-sm font-semibold">
           <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
           <span>
-            Status iklan: <strong>{listing.status}</strong>. Unit ini tidak sedang
-            tersedia untuk checkout baru.
+            Status iklan: <strong>{listing.status}</strong>. Unit ini tidak
+            sedang tersedia untuk checkout baru.
           </span>
         </div>
       )}
@@ -215,15 +229,22 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
         {/* Left Column: Photo Gallery */}
         <div className="lg:col-span-6 flex flex-col gap-3">
           <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-surface-subtle border border-surface-border shadow-sm">
-            <Image
-              src={activeImage}
-              alt={listing.title}
-              fill
-              unoptimized={activeImage.startsWith("/api/")}
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              priority
-              className="object-cover"
-            />
+            {activeImage ? (
+              <Image
+                src={activeImage}
+                alt={listing.title}
+                fill
+                unoptimized={activeImage.startsWith("/api/")}
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                loading="eager"
+                fetchPriority="high"
+                className="object-cover"
+              />
+            ) : (
+              <p className="grid h-full place-items-center">
+                Foto belum tersedia
+              </p>
+            )}
             <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-xs text-white text-xs font-bold px-3 py-1 rounded-full shadow-xs">
               {listing.conditionLabel}
             </div>
@@ -242,6 +263,8 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                 <button
                   key={idx}
                   onClick={() => setActivePhotoIdx(idx)}
+                  aria-pressed={activePhotoIdx === idx}
+                  aria-label={`Tampilkan foto ${idx + 1}`}
                   className={`relative w-16 h-16 rounded-xl overflow-hidden border-2 transition-all shrink-0 ${
                     activePhotoIdx === idx
                       ? "border-brand-primary ring-2 ring-brand-primary/20 scale-105"
@@ -266,7 +289,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
         <div className="lg:col-span-6 flex flex-col gap-5">
           <div className="bg-white p-5 rounded-2xl border border-surface-border shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-baseline gap-1">
+              <div className="flex flex-wrap items-baseline gap-1">
                 <span className="font-extrabold text-2xl sm:text-3xl text-brand-primary tabular-nums">
                   {formatRupiah(listing.price)}
                 </span>
@@ -277,10 +300,10 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                 )}
               </div>
 
-              {listing.canNego && isAvailable && (
+              {listing.canNego && isAvailable && !isOwnListing && (
                 <button
                   onClick={() => setNegoModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 bg-[#FFF4E0] hover:bg-[#FFE8BF] text-[#B26A00] font-bold text-xs px-3 py-1.5 rounded-full transition-colors active:scale-95"
+                  className="inline-flex items-center gap-1.5 bg-[#FFF4E0] hover:bg-[#FFE8BF] text-[#813E00] font-bold text-xs px-3 py-1.5 rounded-full transition-colors active:scale-95"
                 >
                   <Tag className="w-3.5 h-3.5 text-brand-accent" />
                   <span>Bisa Nego Santai</span>
@@ -295,7 +318,8 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
             <div className="flex flex-wrap items-center gap-4 text-xs text-text-muted pt-1 border-t border-surface-border">
               <span className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                Diposting {new Date(listing.createdAt).toLocaleDateString("id-ID")}
+                Diposting{" "}
+                {new Date(listing.createdAt).toLocaleDateString("id-ID")}
               </span>
               <span className="flex items-center gap-1">
                 <Eye className="w-3.5 h-3.5" />
@@ -303,29 +327,26 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
               </span>
               <span className="flex items-center gap-1 text-brand-secondary font-bold">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Garansi Rekber Resmi
+                Rekening bersama
               </span>
             </div>
           </div>
 
-          <div className="bg-linear-to-br from-white via-surface-subtle to-brand-primary-soft/30 p-5 rounded-2xl border border-brand-primary/20 shadow-xs flex flex-col gap-3">
+          <div className="bg-surface-card p-5 rounded-2xl border border-brand-primary/20 shadow-xs flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-brand-primary text-white flex items-center justify-center shrink-0 shadow-sm">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <h3 className="font-bold text-sm text-on-surface">
-                    100% Proteksi Rekber Escrow
-                  </h3>
-                  <span className="text-[10px] bg-brand-secondary text-white font-bold px-1.5 py-0.2 rounded-full">
-                    Resmi
-                  </span>
+                  <h2 className="font-bold text-sm text-on-surface">
+                    Cara kerja rekber
+                  </h2>
                 </div>
                 <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                  Uangmu disimpan aman di rekening penampung bersama NgeBekasinYuk
-                  sampai kamu terima paket, cek fisik layar, dan uji fungsi{" "}
-                  <strong>2x24 jam</strong>.
+                  Periksa kondisi dan fungsi barang dalam{" "}
+                  <strong>48 jam</strong> sejak paket tiba. Jika tidak sesuai,
+                  ajukan komplain sebelum menyelesaikan pesanan.
                 </p>
               </div>
             </div>
@@ -381,7 +402,9 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                   className="bg-surface-subtle p-2.5 rounded-xl flex flex-col"
                 >
                   <span className="text-[11px] text-text-muted">{key}</span>
-                  <span className="font-bold text-on-surface mt-0.5">{val}</span>
+                  <span className="font-bold text-on-surface mt-0.5">
+                    {val}
+                  </span>
                 </div>
               ))}
             </div>
@@ -391,6 +414,11 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                 Kelengkapan Bawaan:
               </span>
               <div className="flex flex-wrap gap-2">
+                {!listing.completeness.length && (
+                  <p className="text-sm text-text-secondary">
+                    Cek catatan penjual atau tanyakan lewat chat.
+                  </p>
+                )}
                 {listing.completeness.map((item, idx) => (
                   <span
                     key={idx}
@@ -414,7 +442,7 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
           </div>
 
           {/* Seller Card */}
-          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-xs flex items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-2xl border border-surface-border shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-surface-subtle shrink-0">
                 <Image
@@ -436,12 +464,13 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 text-xs text-text-muted mt-0.5">
-                  <span className="flex items-center gap-0.5 font-bold text-[#B26A00]">
-                    <Star className="w-3.5 h-3.5 fill-brand-warning text-brand-warning" />
-                    {listing.seller.rating} ({listing.seller.reviewCount})
-                  </span>
-                  <span>•</span>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted mt-0.5">
+                  {listing.seller.rating > 0 && (
+                    <span className="flex items-center gap-0.5 font-bold">
+                      <Star className="w-3.5 h-3.5 fill-brand-warning text-brand-warning" />
+                      {listing.seller.rating}
+                    </span>
+                  )}
                   <span>{listing.seller.location}</span>
                 </div>
               </div>
@@ -463,16 +492,16 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
       </div>
 
       {/* Sticky Bottom Action Dock */}
-      <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-surface-border p-3 sm:py-4 shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="hidden sm:flex flex-col">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] sm:bottom-0 inset-x-0 z-40 bg-white border-t border-surface-border p-2 sm:py-4 shadow-lg">
+        <div className="max-w-7xl mx-auto sm:px-6 flex items-center justify-between gap-3">
+          <div className="hidden lg:flex flex-col">
             <span className="text-xs text-text-muted">Total Harga Unit</span>
             <span className="font-black text-xl text-brand-primary tabular-nums">
               {formatRupiah(listing.price)}
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full lg:w-auto max-sm:[&_button]:px-1 max-sm:[&_button]:text-xs max-sm:[&_button]:h-auto max-sm:[&_button]:min-h-12 max-sm:[&_svg]:hidden">
             <Button
               type="button"
               variant="outline"
@@ -510,8 +539,8 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
                 {isOwnListing
                   ? "Iklan Milik Anda"
                   : isAvailable
-                  ? "Beli Sekarang (Escrow)"
-                  : `Tidak Tersedia (${listing.status})`}
+                    ? "Beli Sekarang (Escrow)"
+                    : `Tidak Tersedia (${listing.status})`}
               </span>
             </Button>
           </div>
@@ -522,20 +551,22 @@ export function ProductDetailClient({ listing }: ProductDetailClientProps) {
       <Modal
         isOpen={negoModalOpen}
         onClose={() => setNegoModalOpen(false)}
-        title="Ajukan Penawaran Harga 🏷️"
-        description="Jika penjual menyetujui, harga akan terkunci selama 2 jam khusus untukmu."
+        title="Ajukan penawaran harga"
+        description="Penjual dapat menerima, menolak, atau mengajukan harga lain di chat."
       >
         <form onSubmit={handleNegoSubmit} className="flex flex-col gap-4">
           <div className="p-3 bg-surface-subtle rounded-xl flex items-center gap-3">
             <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-white shrink-0">
-              <Image
-                src={images[0]}
-                alt={listing.title}
-                fill
-                unoptimized={images[0].startsWith("/api/")}
-                sizes="48px"
-                className="object-cover"
-              />
+              {images[0] && (
+                <Image
+                  src={images[0]}
+                  alt={listing.title}
+                  fill
+                  unoptimized={images[0].startsWith("/api/")}
+                  sizes="48px"
+                  className="object-cover"
+                />
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <h4 className="font-bold text-xs text-on-surface truncate">

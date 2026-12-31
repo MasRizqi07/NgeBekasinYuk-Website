@@ -1,4 +1,6 @@
 # NgeBekasinYuk Application Security & Defense-in-Depth Specification
+
+> Referensi teknis · [Indeks](../README.md) · [Implementasi saat ini](STATUS.md) · [Hasil QA lokal](../QA.md)
 ### Hardening Pass #3 Final Production Candidate Certification Standards
 
 ## 1. Threat Model & Security Architecture
